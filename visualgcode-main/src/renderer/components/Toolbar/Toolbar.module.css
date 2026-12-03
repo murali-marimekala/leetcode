@@ -1,0 +1,351 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-dim);
+  flex-shrink: 0;
+  gap: 12px;
+  -webkit-app-region: drag;
+}
+
+.toolbarMac {
+  padding-left: 80px;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  -webkit-app-region: no-drag;
+}
+
+/* ── Lado esquerdo: marca + aba ── */
+.left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.logo {
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.name {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+
+.badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-glow);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.starBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+  -webkit-app-region: no-drag;
+}
+
+.starBtn:hover {
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+/* ── Aba de arquivo ── */
+.fileTabs {
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  height: 100%;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  border-right: 1px solid var(--border-dim);
+  border-left: 1px solid var(--border-dim);
+  background: var(--bg-deep);
+  position: relative;
+}
+
+.tab::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+.tabName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.dirtyDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+/* ── Lado direito: arquivos + execução ── */
+
+/* Botões de ícone (arquivo) */
+.fileActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.iconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.iconBtn:hover {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.iconBtnDirty {
+  color: var(--accent);
+}
+
+.iconBtnDirty:hover {
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-dim);
+}
+
+/* Botões de execução */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btnRun,
+.btnStop,
+.btnDebug,
+.btnStep,
+.btnContinue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btnRun {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btnRun:hover {
+  background: color-mix(in srgb, var(--accent) 85%, white);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+
+.btnRun:active {
+  transform: translateY(0);
+}
+
+.btnDebug {
+  background: var(--bg-elevated);
+  color: var(--blue);
+  border: 1px solid color-mix(in srgb, var(--blue) 25%, transparent);
+}
+
+.btnDebug:hover {
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+}
+
+.btnStep {
+  background: var(--bg-elevated);
+  color: var(--yellow);
+  border: 1px solid color-mix(in srgb, var(--yellow) 25%, transparent);
+}
+
+.btnStep:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--yellow) 10%, transparent);
+}
+
+.btnStep:disabled,
+.btnContinue:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btnContinue {
+  background: var(--bg-elevated);
+  color: var(--green);
+  border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
+}
+
+.btnContinue:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+}
+
+.btnStop {
+  background: var(--bg-elevated);
+  color: var(--red);
+  border: 1px solid color-mix(in srgb, var(--red) 30%, transparent);
+}
+
+.btnStop:hover {
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+}
+
+.btnIcon {
+  font-size: 10px;
+}
+
+.btnTimer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: none;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  font-family: var(--font-ui);
+  background: transparent;
+  color: var(--blue);
+  border: 1px solid var(--blue);
+}
+
+.btnTimer:hover {
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+}
+
+/* ── Controle do slider ───────────────────────────────────────────────────── */
+
+.timerControl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.timerIcon {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.timerSlider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 80px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border-mid);
+  outline: none;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.timerSlider:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.timerSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--blue);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.1s;
+}
+
+.timerSlider:not(:disabled)::-webkit-slider-thumb:hover {
+  background: var(--accent);
+  transform: scale(1.2);
+}
+
+.timerSlider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--blue);
+  cursor: pointer;
+  border: none;
+}
+
+.timerLabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  min-width: 40px;
+  text-align: right;
+}
