@@ -1,4 +1,9 @@
-const storageKey = "pathwise-238-progress-v1";
+const storageKey = "PathWise-238-progress-v1";
+try {
+  if (localStorage.getItem(storageKey) === null && localStorage.getItem("pathwise-238-progress-v1") !== null) {
+    localStorage.setItem(storageKey, localStorage.getItem("pathwise-238-progress-v1"));
+  }
+} catch (error) { /* storage unavailable: skip one-time migration */ }
 const checkboxes = [...document.querySelectorAll("[data-concept]")];
 const count = document.querySelector("#progress-count");
 const fill = document.querySelector("#progress-fill");

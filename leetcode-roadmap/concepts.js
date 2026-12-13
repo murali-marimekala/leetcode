@@ -21,7 +21,7 @@ function section(title, text, code = false) {
 }
 
 function renderList(concepts) {
-  document.title = "Concept library | Pathwise";
+  document.title = "Concept library | PathWise";
   content.append(
     element("h1", "Build your toolkit.", "library-title"),
     element("p", "Explore reusable tutorials, from first principles to problem-solving patterns.", "library-intro"),
@@ -46,7 +46,7 @@ function externalLink(url, title) {
 }
 
 function renderConcept(concept) {
-  document.title = `${concept.title} | Pathwise`;
+  document.title = `${concept.title} | PathWise`;
   const back = element("a", "← All concepts", "back-link");
   back.href = "./concepts.html";
   content.append(back, element("span", concept.level, "library-level"),
@@ -78,7 +78,7 @@ function renderConcept(concept) {
 
   const problems = element("section", null, "tutorial-section");
   problems.append(element("h2", "Practice with related problems"),
-    element("p", "These problems use this concept; only problem 238 currently has a Pathwise roadmap."));
+    element("p", "These problems use this concept; only problem 238 currently has a PathWise roadmap."));
   const problemLinks = element("div", null, "related-links");
   concept.problems.forEach((problem) => {
     const title = `#${problem.id} ${problem.title}`;
@@ -139,7 +139,7 @@ async function load() {
         return;
       }
       content.replaceChildren();
-      const notice = element("p", "Offline seed catalog: changes made to the SQLite database are available when using the Pathwise server.", "library-intro");
+      const notice = element("p", "Offline seed catalog: changes made to the SQLite database are available when using the PathWise server.", "library-intro");
       if (conceptId) renderConcept(data);
       else renderList(data);
       content.prepend(notice);
@@ -160,7 +160,7 @@ async function load() {
   } catch (error) {
     console.error("Could not load the concept library:", error);
     content.replaceChildren(element("h1", "Unable to load the library", "library-title"),
-      element("p", `${error.message} Make sure the Pathwise server is running; see the README for instructions.`, "library-intro"));
+      element("p", `${error.message} Make sure the PathWise server is running; see the README for instructions.`, "library-intro"));
   }
 }
 

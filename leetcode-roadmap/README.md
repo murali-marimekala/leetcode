@@ -1,9 +1,9 @@
-# Pathwise: LeetCode 238 learning roadmap
+# PathWise: LeetCode 238 learning roadmap
 
-Pathwise includes a three-stage roadmap, an interactive example, and a reusable
+PathWise includes a three-stage roadmap, an interactive example, and a reusable
 concept library. Each tutorial has fundamentals, an example, an application,
 practice, recommended videos, related concepts, and related problems. Links to
-other problems currently lead to LeetCode; only #238 has a Pathwise roadmap.
+other problems currently lead to LeetCode; only #238 has a PathWise roadmap.
 
 ## Run locally
 
@@ -20,12 +20,18 @@ provide the catalog API.
 
 You can also open `index.html` directly in your browser. The concept library
 then uses the bundled offline seed catalog, not the SQLite database; database
-edits are visible only through the Pathwise server. Progress stored under a
+edits are visible only through the PathWise server. Progress stored under a
 file URL is separate from progress stored under a server URL.
+
+The roadmap page embeds a visualizer lab (`#lab`, served at
+`/visualizer.html`) that steps through four classic array problems with
+live call-stack frames, heap objects, and reference arrows. It is a
+separate practice space: it visualizes different problems from No. 238,
+using the same visual language.
 
 ## Catalog and progress
 
-On first run the server creates `data/pathwise.sqlite3` from
+On first run the server creates `data/PathWise.sqlite3` from
 `data/schema.sql` and `data/seed.json`. The SQLite database stores concepts,
 resources and problems separately, with link tables for reuse. Existing
 databases are not overwritten on startup. The seed file is the starting

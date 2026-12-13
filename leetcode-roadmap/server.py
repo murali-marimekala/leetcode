@@ -1,4 +1,4 @@
-"""Local server and SQLite-backed concept catalog for Pathwise."""
+"""Local server and SQLite-backed concept catalog for PathWise."""
 
 import argparse
 import json
@@ -145,17 +145,17 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run the Pathwise local learning app")
+    parser = argparse.ArgumentParser(description="Run the PathWise local learning app")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
-    db_path = DATA / "pathwise.sqlite3"
+    db_path = DATA / "PathWise.sqlite3"
     initialize_database(db_path)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), partial(Handler, db_path=db_path))
-    print(f"Pathwise is running at http://127.0.0.1:{args.port}", flush=True)
+    print(f"PathWise is running at http://127.0.0.1:{args.port}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nStopping Pathwise.")
+        print("\nStopping PathWise.")
     finally:
         server.server_close()
 

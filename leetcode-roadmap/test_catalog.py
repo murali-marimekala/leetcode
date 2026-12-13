@@ -61,7 +61,7 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(json.load(response)["title"], "Arrays & indexing")
         with urlopen(base + "/api/concepts") as response:
             self.assertEqual(len(json.load(response)), 9)
-        for path in ("/api/concepts/missing", "/data/pathwise.sqlite3"):
+        for path in ("/api/concepts/missing", "/data/PathWise.sqlite3"):
             with self.assertRaises(HTTPError) as error:
                 urlopen(base + path)
             self.assertEqual(error.exception.code, 404)
