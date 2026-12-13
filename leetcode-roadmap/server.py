@@ -114,6 +114,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/visualizer.html":
+            try:
+                content = (ROOT.parent / "Leetcode.html").read_bytes()
+            except OSError:
+                self.send_error(404)
+                return
+            self.send_content(200, "text/html; charset=utf-8", content)
+            return
         if path in STATIC_FILES:
             filename, content_type = STATIC_FILES[path]
             self.send_content(200, content_type, (ROOT / filename).read_bytes())

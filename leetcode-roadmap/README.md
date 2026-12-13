@@ -15,8 +15,13 @@ python3 server.py
 ```
 
 Visit <http://127.0.0.1:8000>. Use `python3 server.py --port 8001` to choose
-another port. Stop the server with Ctrl+C. A plain `http.server` or opening
-the HTML file directly will not provide the catalog API.
+another port. Stop the server with Ctrl+C. A plain `http.server` will not
+provide the catalog API.
+
+You can also open `index.html` directly in your browser. The concept library
+then uses the bundled offline seed catalog, not the SQLite database; database
+edits are visible only through the Pathwise server. Progress stored under a
+file URL is separate from progress stored under a server URL.
 
 ## Catalog and progress
 
@@ -30,6 +35,9 @@ start fresh from an updated seed, first back up the database, then remove that
 specific file while the server is stopped. Database updates/migrations are not
 automatic. The roadmap's current links are in `index.html`; add a corresponding
 link when introducing a new roadmap item.
+
+After changing `data/seed.json`, run `python3 export_offline_catalog.py` to
+regenerate the bundled offline catalog. This does not update SQLite.
 
 Concept progress remains in browser local storage, separately per browser and
 origin; it is not stored in the catalog. Video links require internet access.

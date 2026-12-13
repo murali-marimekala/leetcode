@@ -62,3 +62,11 @@ buttons.forEach((button) => {
       `At index ${index}, exclude ${numbers[index]}: multiply ${describe(left)} by ${describe(right)}.`;
   });
 });
+
+const labFrame = document.querySelector("#labFrame");
+const labOpen = document.querySelector("#labOpen");
+if (labFrame) {
+  const labSrc = window.location.protocol === "file:" ? "../Leetcode.html" : "visualizer.html";
+  if (labFrame.getAttribute("src") !== labSrc) labFrame.setAttribute("src", labSrc);
+  if (labOpen && labOpen.getAttribute("href") !== labSrc) labOpen.setAttribute("href", labSrc);
+}

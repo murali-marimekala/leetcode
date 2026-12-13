@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
+from export_offline_catalog import offline_catalog
 from server import Handler, connect, get_concept, initialize_database, list_concepts
 
 
@@ -43,6 +44,10 @@ class CatalogTests(unittest.TestCase):
         initialize_database(self.db_path)
         with closing(connect(self.db_path)) as db:
             self.assertEqual(get_concept(db, "arrays")["title"], "My title")
+
+    def test_offline_catalog_matches_seed(self):
+        offline = Path(__file__).parent / "data" / "offline-catalog.js"
+        self.assertEqual(offline.read_text(encoding="utf-8"), offline_catalog())
 
     def test_http_catalog_and_unknown_routes(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, db_path=self.db_path))

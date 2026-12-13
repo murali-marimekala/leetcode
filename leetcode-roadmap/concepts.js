@@ -95,15 +95,59 @@ function renderConcept(concept) {
   content.append(problems);
 }
 
+function loadOfflineCatalog() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "./data/offline-catalog.js";
+    script.onload = () => resolve(window.PATHWISE_OFFLINE_CATALOG);
+    script.onerror = () => reject(new Error("The offline catalog could not be loaded."));
+    document.head.append(script);
+  });
+}
+
+function offlineConcept(catalog, id) {
+  const concept = catalog.concepts.find((item) => item.id === id);
+  if (!concept) return null;
+  const resolve = (ids, items) => ids.map((itemId) => {
+    const item = items.find((entry) => entry.id === itemId);
+    if (!item) throw new Error(`Catalog reference not found: ${itemId}`);
+    return item;
+  });
+  return {
+    ...concept,
+    resources: resolve(concept.resources, catalog.resources),
+    related: resolve(concept.related, catalog.concepts),
+    problems: resolve(concept.problems, catalog.problems),
+  };
+}
+
+function showNotFound() {
+  content.replaceChildren(element("h1", "Concept not found", "library-title"),
+    element("p", "This concept is not in the catalog.", "library-intro"));
+  const back = element("a", "← All concepts", "back-link");
+  back.href = "./concepts.html";
+  content.append(back);
+}
+
 async function load() {
   try {
+    if (location.protocol === "file:") {
+      const catalog = await loadOfflineCatalog();
+      const data = conceptId ? offlineConcept(catalog, conceptId) : catalog.concepts;
+      if (!data) {
+        showNotFound();
+        return;
+      }
+      content.replaceChildren();
+      const notice = element("p", "Offline seed catalog: changes made to the SQLite database are available when using the Pathwise server.", "library-intro");
+      if (conceptId) renderConcept(data);
+      else renderList(data);
+      content.prepend(notice);
+      return;
+    }
     const response = await fetch(conceptId ? `/api/concepts/${encodeURIComponent(conceptId)}` : "/api/concepts");
     if (response.status === 404 && conceptId) {
-      content.replaceChildren(element("h1", "Concept not found", "library-title"),
-        element("p", "This concept is not in the catalog.", "library-intro"));
-      const back = element("a", "← All concepts", "back-link");
-      back.href = "./concepts.html";
-      content.append(back);
+      showNotFound();
       return;
     }
     if (!response.ok) {

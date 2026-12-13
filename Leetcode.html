@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contains Duplicate — Stack &amp; Heap Visualizer</title>
+<style>
+:root { --bg:#f4f4f2; --card:#fff; --ink:#1d1d1f; --muted:#6e6e73;
+--line:#d8d8d4; --accent:#0071e3; --good:#0a7d2c; --bad:#c8102e;
+--hl:#ffe08a; --radius:10px; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif; }
+header { padding:20px 20px 4px; max-width:none; width:100%; margin:0; }
+header h1 { font-size:22px; margin:0 0 4px; }
+header p { margin:0 0 4px; color:var(--muted); font-size:14px; }
+header a { color:var(--accent); font-size:13px; }
+main { padding:12px 20px 32px; max-width:none; width:100%; margin:0; }
+.card { background:var(--card); border:1px solid var(--line);
+border-radius:var(--radius); padding:14px; margin-top:12px; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+label { font-size:12px; color:var(--muted); display:block; margin-bottom:4px; }
+button { background:var(--accent); color:#fff; border:0; border-radius:8px;
+padding:8px 14px; font-size:13px; cursor:pointer; }
+button.ghost { background:#e8e8ed; color:var(--ink); }
+button:disabled { opacity:.45; cursor:default; }
+select { padding:7px; border:1px solid var(--line); border-radius:8px; font-size:13px; }
+.cells { display:flex; gap:6px; margin:14px 0 6px; flex-wrap:wrap; }
+.cell { min-width:44px; height:44px; display:flex; align-items:center;
+justify-content:center; font-size:17px; font-weight:700; padding:0 8px;
+border:2px solid var(--line); border-radius:8px; background:#fafaf8; }
+.cell.i { border-color:var(--accent); background:#e3f0fd; }
+.cell.j { border-color:var(--bad); background:#fde7e7; }
+.cell.match { border-color:var(--good); background:#dcf2e2; }
+.cell.seen { border-color:var(--good); background:#eef7f0; }
+.cell.dim { opacity:.45; }
+.ptr { font-size:11px; color:var(--muted); text-align:center; height:14px; }
+.split { display:flex; gap:4px; align-items:stretch; }
+.split > .card { flex:1 1 0; min-width:0; }
+.divider { flex:0 0 14px; align-self:stretch; cursor:col-resize; position:relative; border-radius:6px; touch-action:none; }
+.divider::after { content:""; position:absolute; top:24px; bottom:24px; left:6px; width:3px; border-radius:2px; background:var(--line); }
+.divider:hover::after, .divider.active::after { background:var(--accent); }
+#vizCard { position:relative; }
+#compareSvg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3; overflow:visible; display:none; }
+#compareSvg .cmp { fill:none; stroke:#0071e3; stroke-width:2.5; stroke-dasharray:7 5; animation:dashmove 0.9s linear infinite; }
+#compareSvg .cmp.hit { stroke:#0a7d2c; stroke-dasharray:none; animation:none; }
+#compareSvg circle.dot { fill:#0071e3; }
+#compareSvg circle.dot.hit { fill:#0a7d2c; }
+#compareSvg text.clabel { font-size:11px; font-weight:700; fill:#6e6e73; text-anchor:middle; }
+#ploop { position:relative; height:20px; margin:10px 0 0; font-size:12px; font-weight:700; }
+#ploopI, #ploopJ { position:absolute; top:0; left:0; transition:transform .35s ease; will-change:transform; white-space:nowrap; }
+#ploopI { color:#0071e3; }
+#ploopJ { color:#c8102e; }
+#ploopTick { position:absolute; top:0; left:0; color:#0a7d2c; opacity:0; pointer-events:none; }
+#ploopTick.go { animation:tickup .7s ease; }
+@keyframes tickup { 0%{opacity:0; top:2px;} 25%{opacity:1;} 100%{opacity:0; top:-10px;} }
+@media (max-width:1020px){
+  .split { flex-direction:column; }
+  .split > .card { flex:1 1 auto !important; width:100%; }
+  .divider { display:none; }
+}
+.viz { position:relative; display:flex; align-items:stretch;
+gap:4px; margin-top:8px; overflow:clip; }
+.viz > .panel { flex:1 1 0; min-width:0; }
+.viz > .panel.wide { flex-grow:1.4; }
+@media (max-width:1020px){
+  .viz { flex-direction:column; }
+  .viz > .panel { flex:1 1 auto !important; }
+  .viz > .divider { display:none; }
+}
+.panel { border:1px solid var(--line); border-radius:8px; padding:10px;
+background:#fafaf8; position:relative; z-index:1; min-width:0; overflow:hidden; }
+.panel h4 { margin:0 0 8px; font-size:12px; color:var(--muted); font-weight:600; }
+#arrows { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:2; }
+.frame { border:1px solid var(--line); border-radius:8px; background:#fff;
+padding:8px; margin-bottom:8px; }
+.fname { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+font-size:12px; font-weight:700; margin-bottom:6px; }
+.fname .ln { background:#d8e9fc; border-radius:5px; padding:1px 6px; font-weight:400; }
+.var { display:flex; justify-content:space-between;
+font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+font-size:12.5px; padding:2px 4px; }
+.var .ref { color:var(--accent); font-weight:700; }
+.var .val { font-weight:700; }
+.obj { border:2px solid var(--accent); border-radius:8px; background:#fff;
+padding:8px; margin-bottom:8px; flex:1 1 200px; min-width:0; }
+.obj.locked { border-color:var(--muted); }
+.obj .oid { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+font-size:11px; color:var(--muted); margin-bottom:6px; }
+#memView { display:flex; gap:8px; flex-wrap:wrap; min-width:0; }
+#frames { min-width:0; }
+.bucket { min-width:52px; padding:6px 4px; border:2px solid var(--line);
+border-radius:8px; font-size:11px; text-align:center; background:#fafaf8; overflow-wrap:anywhere; }
+.bucket.full { border-color:var(--good); background:#eef7f0; font-weight:700; }
+.bucket.target { outline:3px solid #e0a800; }
+.memcol { display:flex; flex-direction:column; align-items:center; }
+.memcol .ptr { height:16px; font-size:13px; font-weight:700; }
+.memcol .addr { font-size:10px; color:var(--muted); margin-top:2px; }
+.elrow { display:flex; gap:6px; flex-wrap:wrap; }
+.stats { display:flex; gap:16px; margin-top:8px; font-size:14px; flex-wrap:wrap; }
+.stats b { font-size:18px; }
+#verdict { font-size:16px; font-weight:700; margin-top:10px; min-height:24px; }
+#verdict.true { color:var(--good); }
+#verdict.false { color:var(--muted); }
+.note { font-size:12px; color:var(--muted); }
+#codeView { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+font-size:12px; margin:8px 0 0; }
+.cl { display:flex; align-items:flex-start; border-radius:6px; padding:1px 0; }
+.cl.cur { background:#d8e9fc; }
+.cl .ln { flex:0 0 3em; text-align:right; padding-right:10px; color:var(--muted); user-select:none; -webkit-user-select:none; }
+.cl.cur .ln { color:var(--ink); font-weight:700; }
+.cl .lc { flex:1 1 auto; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--muted); line-height:1.55; }
+.cl.cur .lc { color:var(--ink); }
+.tok-k { color:#0033b3; font-weight:700; }
+.tok-s { color:#0a7d2c; }
+.tok-n { color:#b45309; }
+.tok-c { color:#6e6e73; font-style:italic; }
+@keyframes pulse { 0%{transform:scale(1);} 40%{transform:scale(1.12);} 100%{transform:scale(1);} }
+@keyframes pop { 0%{transform:scale(.6);} 60%{transform:scale(1.15);} 100%{transform:scale(1);} }
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-3px);} 75%{transform:translateX(3px);} }
+@keyframes dashmove { to { stroke-dashoffset:-10; } }
+.cell.i, .cell.j { animation:pulse .45s ease; }
+.cell.j.shake { animation:pulse .45s ease, shake .4s ease; }
+.cell.match { animation:pop .5s ease; }
+.bucket.target { animation:pop .5s ease; }
+#arrows line { stroke-dasharray:6 4; animation:dashmove 1s linear infinite; }
+#hashPipe { display:flex; gap:8px; align-items:center; margin:10px 0; flex-wrap:wrap; }
+.pipe { background:#1d1d1f; color:#fff; border-radius:8px; padding:8px 12px;
+font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+font-size:13px; min-width:70px; text-align:center; transition:background .3s; }
+.pipe.lit { background:var(--accent); }
+.pipe.done { background:var(--good); }
+.parrow { color:var(--muted); font-weight:700; }
+.fly-chip { position:absolute; z-index:5; min-width:44px; height:44px; padding:0 8px;
+display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700;
+background:var(--hl); border:2px solid #b98a00; border-radius:8px;
+transition:transform .35s ease, opacity .3s ease; pointer-events:none; }
+.pbar { height:8px; background:#e4e4e0; border-radius:6px; margin-top:10px; overflow:hidden; }
+#pfill { height:100%; width:0; background:var(--accent); border-radius:6px; transition:width .3s; }
+.sw { display:inline-block; width:12px; height:12px; border-radius:3px; margin:0 4px 0 10px; vertical-align:-1px; }
+.legend { font-size:12px; color:var(--muted); margin-top:8px; }
+#codeView { overflow-x:auto; max-width:100%; }
+#whyBody { overflow-x:auto; max-width:100%; }
+.row > div { min-width:0; }
+select, input { max-width:100%; }
+#customInput { padding:7px; border:1px solid var(--line); border-radius:8px; font-size:13px; width:220px; }
+#customInput.bad { border-color:var(--bad); outline:2px solid #f3c2c2; }
+@media (max-width:640px){
+  header, main { padding-left:12px; padding-right:12px; }
+  .row > div { flex:1 1 100%; }
+  .row select, .row input { width:100%; }
+  .cell { min-width:38px; height:38px; font-size:15px; }
+}
+body.compact header { padding-top:12px; }
+body.compact header h1 { font-size:18px; }
+body.compact header p { font-size:12px; }
+body.compact .card { padding:10px; }
+body.compact .cell { min-width:34px; height:34px; font-size:14px; padding:0 6px; }
+body.compact .memcol .addr { display:none; }
+body.compact .bucket { min-width:44px; font-size:10px; padding:4px 2px; }
+body.compact #codeView { font-size:11px; }
+body.compact .fname { font-size:11px; }
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+table { border-collapse:collapse; font-size:13px; margin-top:8px; max-width:100%; }
+th, td { border:1px solid var(--line); padding:5px 8px; text-align:left; }
+th { background:#f0f0ec; }
+code { background:#efefec; padding:1px 5px; border-radius:5px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+<h1><span id="progTitle">Contains Duplicate</span> <span class="badge" id="progBadge" style="font-size:12px;font-weight:700;background:#dcf2e2;color:#0a7d2c;border-radius:20px;padding:3px 12px;vertical-align:3px;">LeetCode 217 • Easy</span></h1>
+<p><span id="progDesc">Watch a <b>set</b> hash its way to O(n) while list &amp; tuple scan slot by slot. Frames left, heap objects right, live reference arrows.</span> <a href="index.html">← All programs</a></p>
+</header>
+<main>
+<div class="card">
+<div class="row">
+<div><label>Program</label><select id="progSel">
+<option value="contains-duplicate">217 • Contains Duplicate</option>
+<option value="two-sum">1 • Two Sum</option>
+<option value="valid-anagram">242 • Valid Anagram</option>
+<option value="group-anagrams">49 • Group Anagrams</option>
+</select></div>
+<div><label id="arrLabel">Example array</label><select id="arrSel">
+<option value="1,2,3,1">1, 2, 3, 1 (dup at end)</option>
+<option value="4,5,2,7,5">4, 5, 2, 7, 5 (dup at end)</option>
+<option value="1,2,3,4">1, 2, 3, 4 (no dup)</option>
+<option value="7,7,7,7">7, 7, 7, 7 (dup at once)</option>
+<option value="1,9,17">1, 9, 17 (triple hash collision!)</option>
+<option value="5,13,21">5, 13, 21 (all land in slot 5)</option>
+</select></div>
+<div id="customWrap"><label>Custom input (overrides example)</label><input id="customInput" placeholder="e.g. 8,3,9,3"></div>
+<div id="targetWrap" style="display:none;"><label>Target</label><input id="targetInput" type="number" value="9" style="padding:7px;border:1px solid var(--line);border-radius:8px;font-size:13px;width:90px;"></div>
+<div><label>Strategy</label><select id="modeSel">
+<option value="brute">List: nested scan (O(n&sup2;))</option>
+<option value="tuple">Tuple: locked scan (O(n&sup2;))</option>
+<option value="set">Set: hash lookup (O(n))</option>
+</select></div>
+<div><label>Speed</label><select id="speedSel">
+<option value="900">Slow</option>
+<option value="450" selected>Normal</option>
+<option value="150">Fast</option>
+</select></div>
+<div><label>&nbsp;</label><span>
+<button id="playBtn">Play Step</button>
+<button id="intoBtn" class="ghost">Step Into</button>
+<button id="runBtn" class="ghost">Run to End</button>
+<button id="resetBtn" class="ghost">Reset</button>
+<button id="fitBtn" class="ghost">Compact: Off</button>
+</span></div>
+</div>
+<div class="pbar"><div id="pfill"></div></div>
+<div class="note" id="plabel" style="margin-top:4px;"></div>
+<div class="note" id="complexity" style="margin-top:2px;"></div>
+</div>
+<div class="split" id="splitBox">
+<div class="card" id="vizCard">
+<h3 style="margin:0 0 4px; font-size:14px;" id="stageTitle">Array</h3>
+<div id="ploop"><span id="ploopI">▼ i</span><span id="ploopJ">▼ j</span><span id="ploopTick"></span></div>
+<div id="cells" class="cells"></div>
+<div id="ptrs"></div>
+<div id="hashPipe" style="display:none;">
+<div class="pipe" id="pipeVal">?</div><div class="parrow">➜</div>
+<div class="pipe" id="pipeHash">hash()</div><div class="parrow">➜</div>
+<div class="pipe" id="pipeMod">% 8</div><div class="parrow">➜</div>
+<div class="pipe" id="pipeSlot">slot ?</div>
+</div>
+<svg id="compareSvg"></svg>
+<div class="viz" id="vizBox">
+<div class="panel" id="framesPanel"><h4>Frames — call stack</h4><div id="frames"></div></div>
+<div class="divider" id="vizDiv" title="Drag to resize frames / heap (double-click resets)"></div>
+<div class="panel wide" id="heapPanel"><h4>Objects — heap memory</h4><div id="memView"></div></div>
+<svg id="arrows"></svg>
+</div>
+<div class="note" id="memTitle" style="margin-top:6px;"></div>
+<div class="note" id="memNote"></div>
+<div class="stats">
+<span>Comparisons / lookups: <b id="opsVal">0</b></span>
+<span>Step: <b id="stepVal">0</b></span>
+<span id="noteVal" class="note"></span>
+</div>
+<div id="verdict"></div>
+<div class="legend"><span class="sw" style="background:#0071e3;"></span>i / current
+<span class="sw" style="background:#c8102e;"></span>j / probed
+<span class="sw" style="background:#0a7d2c;"></span>stored / match
+<span class="sw" style="background:#e0a800;"></span>hash target slot</div>
+</div>
+<div class="divider" id="splitDiv" title="Drag to resize visualizer / code (double-click resets)"></div>
+<div class="card" id="codeCard">
+<h3 style="margin:0; font-size:14px;">Python code</h3>
+<div id="codeView"></div>
+<div class="note">Cursor &#9656; marks the line just executed — Play Step to move it, Run to End to finish.</div>
+</div>
+</div>
+<div class="card" id="whyCard">
+<h3 style="margin:0; font-size:14px;" id="whyTitle">Why the set wins</h3>
+<div id="whyBody">
+<table>
+<tr><th>Approach</th><th>How <code>x</code> is checked</th><th>Total work</th></tr>
+<tr><td><code>x in list</code> / <code>x in tuple</code></td><td>Walk every stored slot, one by one — O(n)</td><td>n scans &rarr; O(n&sup2;)</td></tr>
+<tr><td><code>x in seen_set</code></td><td>Hash <code>x</code> &rarr; jump straight to its slot — O(1) average</td><td>n lookups &rarr; O(n)</td></tr>
+</table>
+<p class="note">A tuple is locked (immutable) but membership still walks element by element — the lock changes nothing about lookup cost.
+A set pays O(n) extra memory for its hash table and wins back far more in time.</p>
+</div>
+</div>
+</main>
+<script>
+"use strict";
+/* Pure state machine — no DOM here, so it runs in Node for testing.
+   Multi-program registry: contains-duplicate, two-sum, valid-anagram, group-anagrams. */
+var PROGRAMS = {
+  "contains-duplicate": { title: "Contains Duplicate", badge: "LeetCode 217 • Easy",
+    desc: "Watch a <b>set</b> hash its way to O(n) while list &amp; tuple scan slot by slot. Frames left, heap objects right, live reference arrows." },
+  "two-sum": { title: "Two Sum", badge: "LeetCode 1 • Easy",
+    desc: "Find <b>i, j</b> with nums[i] + nums[j] == target. Brute force scans pairs O(n&sup2;); the hash map finds the complement in O(n)." },
+  "valid-anagram": { title: "Valid Anagram", badge: "LeetCode 242 • Easy",
+    desc: "Are <b>s</b> and <b>t</b> anagrams? Count letters O(n) or sort and compare O(n log n)." },
+  "group-anagrams": { title: "Group Anagrams", badge: "LeetCode 49 • Medium",
+    desc: "Hash each word by its <b>sorted key</b> into buckets — anagrams land together. One pass, O(n·k log k)." }
+};
+function dupNewSim(arr, mode) {
+  return { prog: "contains-duplicate", arr: arr.slice(), mode: mode, i: 0, j: 1,
+    seen: [], ops: 0, step: 0, done: false, found: false, line: 5, into: false,
+    note: mode === "set" ? "Hash each value once."
+      : (mode === "tuple" ? "Tuple is locked, but still scanned slot by slot." : "Compare each pair (i, j).") };
+}
+function newSim(arr, mode) { return dupNewSim(arr, mode); }
+function newTwoSum(nums, target, mode) {
+  return { prog: "two-sum", arr: nums.slice(), nums: nums.slice(), target: target, mode: mode,
+    i: 0, j: 1, map: {}, order: [], ops: 0, step: 0, done: false, found: false,
+    pair: null, line: 5, into: false,
+    note: mode === "hashmap" ? "Store each value, look up its complement."
+      : "Try every pair (i, j) until they sum to target." };
+}
+function newAnagram(s, t, mode) {
+  return { prog: "valid-anagram", s: s, t: t, mode: mode, i: 0, phase: 0,
+    counts: {}, ops: 0, step: 0, done: false, found: false, line: 5, into: false,
+    mismatch: null, ss: s.split("").sort().join(""), tt: t.split("").sort().join(""),
+    note: mode === "count" ? "Count letters in s, then subtract t."
+      : "Sort both strings, then compare slot by slot." };
+}
+function newGroup(words) {
+  return { prog: "group-anagrams", words: words.slice(), mode: "hash",
+    i: 0, groups: {}, order: [], ops: 0, step: 0, done: false, found: false,
+    line: 5, into: false, note: "Hash each word by its sorted key into buckets." };
+}
+function sortedKey(w) { return w.split("").sort().join(""); }
+function dupStep(s) {
+  if (s.into) s.into = false;
+  s.step++;
+  if (s.mode === "brute" || s.mode === "tuple") {
+    var cn = s.mode === "tuple" ? "t" : "arr";
+    if (s.i >= s.arr.length - 1) {
+      s.done = true; s.found = false;
+      s.note = "All " + s.ops + " pairs checked, no duplicate.";
+      s.line = s.mode === "tuple" ? 11 : 10;
+      return s;
+    }
+    s.ops++;
+    if (s.arr[s.i] === s.arr[s.j]) {
+      s.done = true; s.found = true;
+      s.note = "Match! " + cn + "[" + s.i + "] == " + cn + "[" + s.j + "] == " + s.arr[s.i] + ".";
+      s.line = s.mode === "tuple" ? 10 : 9;
+    } else {
+      s.note = cn + "[" + s.i + "]=" + s.arr[s.i] + " vs " + cn + "[" + s.j + "]=" + s.arr[s.j] + " — differ.";
+      s.line = s.mode === "tuple" ? 9 : 8;
+      s.j++;
+      if (s.j >= s.arr.length) { s.i++; s.j = s.i + 1; }
+    }
+  } else {
+    if (s.i >= s.arr.length) {
+      s.done = true; s.found = false;
+      s.note = "All " + s.ops + " lookups done, no duplicate.";
+      s.line = 10;
+      return s;
+    }
+    s.ops++;
+    var v = s.arr[s.i];
+    if (s.seen.indexOf(v) !== -1) {
+      s.done = true; s.found = true; s.hit = v;
+      s.note = v + " is already hashed in seen → duplicate!";
+      s.line = 8;
+    } else {
+      s.seen.push(v);
+      s.note = "Hash " + v + " → new slot, add to seen.";
+      s.line = 9;
+    }
+    s.i++;
+  }
+  return s;
+}
+function twoSumStep(s) {
+  if (s.into) s.into = false;
+  s.step++;
+  var n = s.nums.length;
+  if (s.mode === "brute") {
+    if (s.i >= n - 1) { s.done = true; s.found = false; s.note = "All pairs checked, no two sum to " + s.target + "."; s.line = 10; return s; }
+    s.ops++;
+    if (s.nums[s.i] + s.nums[s.j] === s.target) {
+      s.done = true; s.found = true; s.pair = [s.i, s.j];
+      s.note = "Match! nums[" + s.i + "] + nums[" + s.j + "] = " + s.nums[s.i] + "+" + s.nums[s.j] + "=" + s.target + ".";
+      s.line = 9;
+    } else {
+      s.note = "nums[" + s.i + "]=" + s.nums[s.i] + " + nums[" + s.j + "]=" + s.nums[s.j] + "=" + (s.nums[s.i] + s.nums[s.j]) + " ≠ " + s.target + ".";
+      s.line = 8;
+      s.j++;
+      if (s.j >= n) { s.i++; s.j = s.i + 1; }
+    }
+  } else {
+    if (s.i >= n) { s.done = true; s.found = false; s.note = "All " + s.ops + " lookups done, no complement found."; s.line = 10; return s; }
+    s.ops++;
+    var v = s.nums[s.i], need = s.target - v;
+    if (Object.prototype.hasOwnProperty.call(s.map, need)) {
+      s.done = true; s.found = true; s.pair = [s.map[need], s.i];
+      s.note = need + " already in map → nums[" + s.map[need] + "]+nums[" + s.i + "]=" + s.target + ".";
+      s.line = 8;
+    } else {
+      s.map[v] = s.i; s.order.push(v);
+      s.note = "Store " + v + "→" + s.i + "; complement " + need + " not seen yet.";
+      s.line = 9;
+    }
+    s.i++;
+  }
+  return s;
+}
+function anagramStep(s) {
+  if (s.into) s.into = false;
+  s.step++;
+  if (s.mode === "sort") {
+    if (s.s.length !== s.t.length) { s.done = true; s.found = false; s.mismatch = -1; s.note = "Lengths differ (" + s.s.length + " vs " + s.t.length + ") → not anagrams."; s.line = 6; return s; }
+    if (s.i >= s.ss.length) { s.done = true; s.found = true; s.note = "All " + s.ops + " slots match → anagrams!"; s.line = 11; return s; }
+    s.ops++;
+    if (s.ss[s.i] === s.tt[s.i]) {
+      s.note = "slot " + s.i + ": '" + s.ss[s.i] + "' == '" + s.tt[s.i] + "' — match.";
+      s.line = 8; s.i++;
+      if (s.i >= s.ss.length) { s.done = true; s.found = true; s.note = "All slots match → anagrams!"; s.line = 11; }
+    } else {
+      s.done = true; s.found = false; s.mismatch = s.i;
+      s.note = "slot " + s.i + ": '" + s.ss[s.i] + "' ≠ '" + s.tt[s.i] + "' → not anagrams.";
+      s.line = 10;
+    }
+  } else {
+    if (s.phase === 0) {
+      if (s.i >= s.s.length) { s.phase = 1; s.i = 0; s.line = 8;
+        if (s.s.length !== s.t.length) { /* still verify counts; length hint in note */ s.note = "Counts for s built; now subtract t."; }
+        else s.note = "Counts for s built; now subtract t.";
+        return s;
+      }
+      s.ops++;
+      var c = s.s[s.i];
+      s.counts[c] = (s.counts[c] || 0) + 1;
+      s.note = "count['" + c + "']=" + s.counts[c] + " (from s[" + s.i + "]).";
+      s.line = 7; s.i++;
+    } else if (s.phase === 1) {
+      if (s.i >= s.t.length) { s.phase = 2; s.line = 10; s.note = "All of t consumed; check leftover counts."; return s; }
+      s.ops++;
+      var d = s.t[s.i];
+      s.counts[d] = (s.counts[d] || 0) - 1;
+      if (s.counts[d] < 0) {
+        s.done = true; s.found = false; s.mismatch = d;
+        s.note = "'" + d + "' overused at t[" + s.i + "] → not anagrams.";
+        s.line = 9; return s;
+      }
+      s.note = "use '" + d + "' at t[" + s.i + "], left=" + s.counts[d] + ".";
+      s.line = 9; s.i++;
+    } else {
+      var left = Object.keys(s.counts).filter(function (k) { return s.counts[k] !== 0; });
+      s.done = true; s.found = left.length === 0;
+      s.mismatch = s.found ? null : left[0];
+      s.note = s.found ? "All counts zero → anagrams!" : "Leftover " + left.map(function (k) { return "'" + k + "':" + s.counts[k]; }).join(", ") + " → not anagrams.";
+      s.line = 10;
+    }
+  }
+  return s;
+}
+function groupStep(s) {
+  if (s.into) s.into = false;
+  s.step++;
+  if (s.i >= s.words.length) {
+    s.done = true; s.found = s.words.length > 0;
+    var g = Object.keys(s.groups).length;
+    s.note = "All " + s.ops + " words hashed into " + g + " group" + (g === 1 ? "" : "s") + ".";
+    s.line = 9; return s;
+  }
+  s.ops++;
+  var w = s.words[s.i], k = sortedKey(w);
+  if (!Object.prototype.hasOwnProperty.call(s.groups, k)) { s.groups[k] = []; s.order.push(k); }
+  s.groups[k].push(w);
+  s.note = "'" + w + "' → key '" + k + "' (bucket " + (s.order.indexOf(k) + 1) + ").";
+  s.line = 8; s.i++;
+  if (s.i >= s.words.length) {
+    s.done = true; s.found = true;
+    var g2 = Object.keys(s.groups).length;
+    s.note = "All " + s.ops + " words hashed into " + g2 + " group" + (g2 === 1 ? "" : "s") + ".";
+    s.line = 9;
+  }
+  return s;
+}
+function stepSim(s) {
+  if (s.done) return s;
+  if (!s.prog || s.prog === "contains-duplicate") return dupStep(s);
+  if (s.prog === "two-sum") return twoSumStep(s);
+  if (s.prog === "valid-anagram") return anagramStep(s);
+  if (s.prog === "group-anagrams") return groupStep(s);
+  return s;
+}
+function dupInto(s) {
+  s.into = true;
+  if (s.mode === "set") {
+    if (s.i >= s.arr.length) { s.line = 10; s.note = "Into loop end: no values left → will return False."; }
+    else {
+      var v = s.arr[s.i], slot = ((v % 8) + 8) % 8;
+      var occ = s.seen.indexOf(v) !== -1;
+      s.line = 7;
+      s.note = "Into lookup: hash(" + v + ")=" + v + ", slot " + v + "%8=" + slot
+        + " → " + (occ ? "occupied → duplicate!" : "free → will store it.");
+    }
+  } else {
+    if (s.i >= s.arr.length - 1) { s.line = s.mode === "tuple" ? 11 : 10; s.note = "Into loop end: no pairs left → will return False."; }
+    else {
+      var cn2 = s.mode === "tuple" ? "t" : "nums";
+      s.line = s.mode === "tuple" ? 9 : 8;
+      s.note = "Into comparison: " + cn2 + "[" + s.i + "]=" + s.arr[s.i]
+        + " vs " + cn2 + "[" + s.j + "]=" + s.arr[s.j]
+        + " → " + (s.arr[s.i] === s.arr[s.j] ? "equal → return True" : "differ → keep scanning");
+    }
+  }
+  return s;
+}
+function stepInto(s) {
+  if (s.done) return s;
+  if (s.into) return stepSim(s);
+  if (!s.prog || s.prog === "contains-duplicate") return dupInto(s);
+  s.into = true;
+  if (s.prog === "two-sum") {
+    if (s.mode === "brute") {
+      if (s.i >= s.nums.length - 1) { s.line = 10; s.note = "Into loop end: no pairs left."; }
+      else { s.line = 8; s.note = "Into: check nums[" + s.i + "]=" + s.nums[s.i] + " + nums[" + s.j + "]=" + s.nums[s.j] + " vs " + s.target + "."; }
+    } else {
+      if (s.i >= s.nums.length) { s.line = 10; s.note = "Into loop end: no values left."; }
+      else { var need = s.target - s.nums[s.i]; s.line = 7;
+        s.note = "Into: need " + s.target + "-" + s.nums[s.i] + "=" + need + (Object.prototype.hasOwnProperty.call(s.map, need) ? " → in map!" : " → not in map."); }
+    }
+  } else if (s.prog === "valid-anagram") {
+    if (s.mode === "sort") {
+      if (s.s.length !== s.t.length) { s.line = 5; s.note = "Into: lengths differ → will return False."; }
+      else if (s.i >= s.ss.length) { s.line = 11; s.note = "Into loop end → will return True."; }
+      else { s.line = 9; s.note = "Into: sorted[" + s.i + "] '" + s.ss[s.i] + "' vs '" + s.tt[s.i] + "'."; }
+    } else {
+      if (s.phase === 0) { s.line = 7; s.note = "Into: count s[" + s.i + "]='" + (s.s[s.i] || "—") + "'."; }
+      else if (s.phase === 1) { s.line = 9; s.note = "Into: consume t[" + s.i + "]='" + (s.t[s.i] || "—") + "'."; }
+      else { s.line = 10; s.note = "Into: verify all counts are zero."; }
+    }
+  } else {
+    if (s.i >= s.words.length) { s.line = 9; s.note = "Into loop end → return groups."; }
+    else { var w = s.words[s.i]; s.line = 7; s.note = "Into: key('" + w + "')='" + sortedKey(w) + "'."; }
+  }
+  return s;
+}
+/* Rendering (browser only). */
+(function () {
+  if (typeof document === "undefined") return;
+  var sim = null, timer = null;
+  function $(id) { return document.getElementById(id); }
+  var EXAMPLES = {
+    "contains-duplicate": [
+      { v: "1,2,3,1", label: "1, 2, 3, 1 (dup at end)" },
+      { v: "4,5,2,7,5", label: "4, 5, 2, 7, 5 (dup at end)" },
+      { v: "1,2,3,4", label: "1, 2, 3, 4 (no dup)" },
+      { v: "7,7,7,7", label: "7, 7, 7, 7 (dup at once)" },
+      { v: "1,9,17", label: "1, 9, 17 (triple hash collision!)" },
+      { v: "5,13,21", label: "5, 13, 21 (all land in slot 5)" }
+    ],
+    "two-sum": [
+      { v: "2,7,11,15", label: "2, 7, 11, 15 (target 9)" },
+      { v: "3,2,4", label: "3, 2, 4 (target 6)" },
+      { v: "3,3", label: "3, 3 (target 6)" },
+      { v: "1,2,3,4", label: "1, 2, 3, 4 (target 8, none)" }
+    ],
+    "valid-anagram": [
+      { v: "anagram|nagaram", label: "anagram / nagaram (true)" },
+      { v: "rat|car", label: "rat / car (false)" },
+      { v: "aab|aba", label: "aab / aba (true)" },
+      { v: "abc|abcd", label: "abc / abcd (lengths differ)" }
+    ],
+    "group-anagrams": [
+      { v: "eat,tea,tan,ate,nat,bat", label: "eat, tea, tan, ate, nat, bat" },
+      { v: "a,a,b", label: "a, a, b (duplicates + single)" },
+      { v: "abc,bca,cab,xyz", label: "abc, bca, cab, xyz (3+1)" }
+    ]
+  };
+  var MODES = {
+    "contains-duplicate": [
+      { v: "brute", label: "List: nested scan (O(n²))" },
+      { v: "tuple", label: "Tuple: locked scan (O(n²))" },
+      { v: "set", label: "Set: hash lookup (O(n))" }
+    ],
+    "two-sum": [
+      { v: "brute", label: "Brute: nested scan (O(n²))" },
+      { v: "hashmap", label: "Hash map: complement (O(n))" }
+    ],
+    "valid-anagram": [
+      { v: "count", label: "Count letters (O(n))" },
+      { v: "sort", label: "Sort + compare (O(n log n))" }
+    ],
+    "group-anagrams": [ { v: "hash", label: "Hash by sorted key (O(n·k log k))" } ]
+  };
+  var ARR_LABEL = { "contains-duplicate": "Example array", "two-sum": "Example array",
+    "valid-anagram": "Example strings (s|t)", "group-anagrams": "Example words" };
+  function prog() { return $("progSel").value; }
+  function parseNumList(str) {
+    return str.split(",").map(function (x) { return parseInt(x.trim(), 10); }).filter(function (x) { return !isNaN(x); });
+  }
+  function parsePair(str) {
+    var p = (str || "").split("|");
+    return [ (p[0] || "").trim(), (p[1] || "").trim() ];
+  }
+  function parseWords(str) {
+    return (str || "").split(",").map(function (x) { return x.trim(); }).filter(function (x) { return x.length; });
+  }
+  function currentTarget() {
+    var t = parseInt($("targetInput").value, 10);
+    if (!isNaN(t)) return t;
+    var defaults = { "2,7,11,15": 9, "3,2,4": 6, "3,3": 6 };
+    var k = $("arrSel").value;
+    return defaults[k] !== undefined ? defaults[k] : 9;
+  }
+  function customRaw() {
+    var el = $("customInput");
+    return el ? el.value.trim() : "";
+  }
+  function markCustomBad(bad) {
+    var el = $("customInput");
+    if (el) el.classList.toggle("bad", !!bad);
+  }
+  function numListInput(ex) {
+    var c = customRaw();
+    if (!c) { markCustomBad(false); return parseNumList(ex); }
+    var nums = parseNumList(c);
+    if (!nums.length) { markCustomBad(true); return parseNumList(ex); }
+    markCustomBad(false);
+    return nums;
+  }
+  function wordsInput(ex) {
+    var c = customRaw();
+    if (!c) { markCustomBad(false); return parseWords(ex); }
+    var w = parseWords(c);
+    if (!w.length) { markCustomBad(true); return parseWords(ex); }
+    markCustomBad(false);
+    return w;
+  }
+  function buildSim() {
+    var p = prog(), mode = $("modeSel").value, ex = $("arrSel").value, c = customRaw();
+    if (p === "two-sum") return newTwoSum(numListInput(ex), currentTarget(), mode);
+    if (p === "valid-anagram") { var pr = parsePair(c || ex); markCustomBad(false); return newAnagram(pr[0], pr[1], mode); }
+    if (p === "group-anagrams") return newGroup(wordsInput(ex));
+    return dupNewSim(numListInput(ex), mode);
+  }
+  function fillSelect(sel, items, keep) {
+    var cur = keep ? sel.value : null, ok = false;
+    sel.innerHTML = "";
+    items.forEach(function (it) {
+      var o = document.createElement("option");
+      o.value = it.v; o.textContent = it.label;
+      if (cur !== null && cur === it.v) { o.selected = true; ok = true; }
+      sel.appendChild(o);
+    });
+    if (keep && !ok) sel.selectedIndex = 0;
+  }
+  function applyProg(p, keepExample) {
+    var meta = PROGRAMS[p] || PROGRAMS["contains-duplicate"];
+    if ($("progSel").value !== p) $("progSel").value = p;
+    $("progTitle").textContent = meta.title;
+    $("progBadge").textContent = meta.badge;
+    $("progDesc").innerHTML = meta.desc;
+    $("arrLabel").textContent = ARR_LABEL[p] || "Example";
+    fillSelect($("arrSel"), EXAMPLES[p], keepExample);
+    fillSelect($("modeSel"), MODES[p], false);
+    $("targetWrap").style.display = (p === "two-sum") ? "" : "none";
+    var PH = { "contains-duplicate": "e.g. 8,3,9,3", "two-sum": "e.g. 2,7,11,15",
+      "valid-anagram": "e.g. listen|silent", "group-anagrams": "e.g. bat,tab,cat" };
+    var ci = $("customInput");
+    if (ci) {
+      ci.placeholder = PH[p] || "";
+      if (!keepExample) {
+        try { ci.value = localStorage.getItem("viz-custom-" + p) || ""; } catch (e) { ci.value = ""; }
+        ci.classList.remove("bad");
+      }
+    }
+    document.title = meta.title + " — Stack & Heap Visualizer";
+    var WHY = {
+      "contains-duplicate": ["Why the set wins",
+        "<table><tr><th>Approach</th><th>How <code>x</code> is checked</th><th>Total work</th></tr>"
+        + "<tr><td><code>x in list</code> / <code>x in tuple</code></td><td>Walk every stored slot — O(n)</td><td>O(n²)</td></tr>"
+        + "<tr><td><code>x in seen_set</code></td><td>Hash <code>x</code> → slot — O(1)</td><td>O(n)</td></tr></table>"
+        + "<p class='note'>A tuple is locked but membership still walks element by element.</p>"],
+      "two-sum": ["Why the hash map wins",
+        "<table><tr><th>Approach</th><th>How the pair is found</th><th>Total work</th></tr>"
+        + "<tr><td>Brute pairs</td><td>Try every (i, j) sum — O(n) each</td><td>O(n²)</td></tr>"
+        + "<tr><td>Hash map</td><td>Look up <code>target − x</code> — O(1)</td><td>O(n)</td></tr></table>"
+        + "<p class='note'>One pass: store each value, ask if its complement was already seen. Change the target to replay.</p>"],
+      "valid-anagram": ["Counting vs sorting",
+        "<table><tr><th>Approach</th><th>How it checks</th><th>Total work</th></tr>"
+        + "<tr><td>Count letters</td><td>+1 for s, −1 for t, all zero?</td><td>O(n)</td></tr>"
+        + "<tr><td>Sort + compare</td><td>Sort both, compare slot by slot</td><td>O(n log n)</td></tr></table>"
+        + "<p class='note'>Counting fails fast on overused letters; sorting makes the comparison visual.</p>"],
+      "group-anagrams": ["One hash per word",
+        "<table><tr><th>Step</th><th>What happens</th><th>Cost</th></tr>"
+        + "<tr><td>Key</td><td><code>''.join(sorted(w))</code></td><td>O(k log k)</td></tr>"
+        + "<tr><td>Bucket</td><td>Append <code>w</code> to <code>groups[key]</code></td><td>O(1)</td></tr></table>"
+        + "<p class='note'>Anagrams share a key, so they land in the same bucket in a single pass.</p>"]
+    };
+    if (WHY[p]) { $("whyTitle").textContent = WHY[p][0]; $("whyBody").innerHTML = WHY[p][1]; }
+  }
+  function reset() {
+    if (timer) { clearInterval(timer); timer = null; $("runBtn").textContent = "Run to End"; }
+    sim = buildSim();
+    $("verdict").textContent = ""; $("verdict").className = "";
+    var p = prog();
+    if (p === "contains-duplicate") {
+      $("stageTitle").textContent = sim.mode === "set" ? "Array (one pass, left to right)"
+        : (sim.mode === "tuple" ? "Tuple (locked — still compare every pair)" : "Array (compare every pair)");
+    } else if (p === "two-sum") {
+      $("stageTitle").textContent = "Array + target " + sim.target + (sim.mode === "hashmap" ? " (complement lookup)" : " (pair scan)");
+    } else if (p === "valid-anagram") {
+      $("stageTitle").textContent = "Strings s=\"" + sim.s + "\" t=\"" + sim.t + "\"";
+    } else {
+      $("stageTitle").textContent = "Words (" + sim.words.length + ") → buckets by sorted key";
+    }
+    try {
+      var u = new URL(window.location.href);
+      if (u.searchParams.get("prog") !== p) { u.searchParams.set("prog", p); window.history.replaceState(null, "", u.toString()); }
+    } catch (e) {}
+    render();
+  }
+  function slotOf(v, cap) { return ((v % cap) + cap) % cap; }
+  function addr(k) { return "0x" + (0x1000 + k * 8).toString(16); }
+  function refRow(id, name, target) {
+    return "<div class='var' id='" + id + "'><span>" + name + "</span><span class='ref'>\u279C " + target + "</span></div>";
+  }
+  function valRow(name, val) {
+    return "<div class='var'><span>" + name + "</span><span class='val'>" + val + "</span></div>";
+  }
+  function elStrip(vals, markFn) {
+    var h = "";
+    vals.forEach(function (v, k) {
+      var m = markFn ? markFn(k) : null;
+      var cls = m && m.cls ? m.cls : "", mark = m && m.mark ? m.mark : "&nbsp;", col = m && m.col ? m.col : "";
+      h += "<div class='memcol'><div class='ptr' style='" + col + "'>" + mark + "</div>"
+        + "<div class='cell " + cls + "'>" + v + "</div><div class='addr'>" + addr(k) + "</div></div>";
+      if (k < vals.length - 1) h += "<div class='memcol'><div class='ptr'>&nbsp;</div><div style='font-size:18px;color:#6e6e73;'>\u279C</div></div>";
+    });
+    return "<div class='elrow'>" + h + "</div>";
+  }
+  function ijMark(k) {
+    if (k === sim.i && !sim.done) return { cls: "i", mark: "\u25BC", col: "color:#0071e3;" };
+    if (k === sim.j && !sim.done) return { cls: "j shake", mark: "\u25BC", col: "color:#c8102e;" };
+    if (k < sim.i) return { cls: "dim" };
+    return null;
+  }
+  function dupRenderFrames() {
+    var h = "<div class='frame'><div class='fname'>Global</div>"
+      + refRow("var-nums", "nums", "list#1") + "</div>";
+    h += "<div class='frame'><div class='fname'>containsDuplicate <span class='ln'>line " + sim.line + "</span></div>";
+    if (sim.mode === "set") {
+      var cur = "\u2014";
+      if (sim.step > 0) cur = (sim.done && sim.found) ? sim.hit : (sim.done ? "\u2014" : sim.arr[sim.i - 1]);
+      h += valRow("x", cur) + refRow("var-seen", "seen", "set#1");
+    } else {
+      if (sim.mode === "tuple") h += refRow("var-t", "t", "tuple#1");
+      h += valRow("i", sim.i) + valRow("j", (sim.j < sim.arr.length ? sim.j : "\u2014"));
+    }
+    if (sim.done) h += valRow("return", sim.found ? "True" : "False");
+    h += "</div>";
+    $("frames").innerHTML = h;
+  }
+  function renderFrames() {
+    var p = sim.prog || "contains-duplicate", h = "";
+    if (p === "contains-duplicate") { dupRenderFrames(); return; }
+    if (p === "two-sum") {
+      h = "<div class='frame'><div class='fname'>Global</div>"
+        + refRow("var-nums", "nums", "list#1") + valRow("target", sim.target) + "</div>";
+      h += "<div class='frame'><div class='fname'>twoSum <span class='ln'>line " + sim.line + "</span></div>";
+      if (sim.mode === "hashmap") {
+        var cur2 = sim.step > 0 && !sim.done ? sim.nums[sim.i - 1] : (sim.done && sim.found ? sim.nums[sim.pair[1]] : "\u2014");
+        h += valRow("x", cur2) + valRow("need", (cur2 === "\u2014" ? "\u2014" : (sim.target - cur2))) + refRow("var-seen", "seen", "dict#1");
+      } else {
+        h += valRow("i", sim.i) + valRow("j", (sim.j < sim.nums.length ? sim.j : "\u2014"));
+      }
+      if (sim.done) h += valRow("return", sim.found ? ("[" + sim.pair + "]") : "[]");
+      h += "</div>";
+    } else if (p === "valid-anagram") {
+      h = "<div class='frame'><div class='fname'>Global</div>"
+        + valRow("s", "\"" + sim.s + "\"") + valRow("t", "\"" + sim.t + "\"") + "</div>";
+      h += "<div class='frame'><div class='fname'>isAnagram <span class='ln'>line " + sim.line + "</span></div>";
+      if (sim.mode === "count") h += valRow("phase", sim.phase === 0 ? "count s" : (sim.phase === 1 ? "subtract t" : "verify")) + valRow("i", sim.i);
+      else h += valRow("i", sim.i) + valRow("ss", "\"" + sim.ss + "\"") + valRow("tt", "\"" + sim.tt + "\"");
+      if (sim.done) h += valRow("return", sim.found ? "True" : "False");
+      h += "</div>";
+    } else {
+      h = "<div class='frame'><div class='fname'>Global</div>"
+        + refRow("var-nums", "words", "list#1") + "</div>";
+      h += "<div class='frame'><div class='fname'>groupAnagrams <span class='ln'>line " + sim.line + "</span></div>";
+      h += valRow("i", sim.i) + valRow("groups", Object.keys(sim.groups).length) + refRow("var-seen", "groups", "dict#1");
+      if (sim.done) h += valRow("return", Object.keys(sim.groups).length + " groups");
+      h += "</div>";
+    }
+    $("frames").innerHTML = h;
+  }
+  function strStrip(str, markFn) {
+    var h = "";
+    str.split("").forEach(function (ch, k) {
+      var m = markFn ? markFn(k) : null;
+      var cls = m && m.cls ? m.cls : "", mark = m && m.mark ? m.mark : "&nbsp;", col = m && m.col ? m.col : "";
+      h += "<div class='memcol'><div class='ptr' style='" + col + "'>" + mark + "</div>"
+        + "<div class='cell " + cls + "'>" + ch + "</div><div class='addr'>" + addr(k) + "</div></div>";
+    });
+    return "<div class='elrow'>" + h + "</div>";
+  }
+  function wordChips(words, markFn) {
+    var h = "";
+    words.forEach(function (w, k) {
+      var m = markFn ? markFn(k) : null;
+      var cls = m && m.cls ? m.cls : "";
+      h += "<div class='cell " + cls + "' style='min-width:0;padding:0 10px;'>" + w + "</div>";
+    });
+    return "<div class='elrow'>" + h + "</div>";
+  }
+  function renderMem() {
+    var mv = $("memView"), mt = $("memTitle"), mn = $("memNote"), CAP = 8, h = "";
+    var p = sim.prog || "contains-duplicate";
+    if (p === "two-sum") { renderMemTwoSum(); return; }
+    if (p === "valid-anagram") { renderMemAnagram(); return; }
+    if (p === "group-anagrams") { renderMemGroup(); return; }
+    if (sim.mode === "set") {
+      var curIdx = sim.step > 0 && !sim.done ? sim.i - 1 : -1;
+      h += "<div class='obj' id='obj-list'><div class='oid'>list#1 — nums (input)</div>"
+        + elStrip(sim.arr, function (k) {
+            return k === curIdx ? { cls: "i", mark: "\u25BC", col: "color:#0071e3;" } : null;
+          }) + "</div>";
+      var curVal = null, lastIdx = -1;
+      if (sim.step > 0) {
+        lastIdx = (sim.done && !sim.found) ? sim.arr.length - 1 : sim.i - 1;
+        curVal = (sim.done && sim.found) ? sim.hit : sim.arr[lastIdx];
+      }
+      var target = curVal === null ? -1 : slotOf(curVal, CAP);
+      h += "<div class='obj' id='obj-set'><div class='oid'>set#1 — seen (hash table, capacity 8)</div><div class='elrow'>";
+      for (var k = 0; k < CAP; k++) {
+        var inside = sim.seen.filter(function (v) { return slotOf(v, CAP) === k; });
+        h += "<div class='bucket" + (inside.length ? " full" : "") + (k === target ? " target" : "") + "'>"
+          + (k === target ? "\u25BC " : "") + "slot " + k + "<br>" + (inside.join(", ") || "\u00B7") + "</div>";
+      }
+      h += "</div></div>";
+      mt.textContent = "Objects on the heap — follow the arrows from the frames:";
+      if (curVal === null) {
+        mn.textContent = "Press Play Step: each value is hashed into one of 8 slots.";
+      } else {
+        var earlier = sim.arr.slice(0, Math.max(lastIdx, 0)).indexOf(curVal) !== -1;
+        mn.textContent = "arr \u279C hash(" + curVal + ") \u279C slot " + target
+          + (earlier ? " — already occupied \u279C duplicate!" : " — free slot \u279C store it.");
+      }
+    } else {
+      var isTuple = sim.mode === "tuple";
+      h += "<div class='obj' id='obj-list'><div class='oid'>list#1 — nums (input" + (isTuple ? ", copied into t" : "") + ")</div>"
+        + elStrip(sim.arr, isTuple ? null : ijMark) + "</div>";
+      if (isTuple) {
+        h += "<div class='obj locked' id='obj-tuple'><div class='oid'>tuple#1 — t (locked: immutable)</div>"
+          + elStrip(sim.arr, ijMark) + "</div>";
+      }
+      mt.textContent = isTuple
+        ? "Objects on the heap — the tuple is a locked copy; arrows prove nothing was re-hashed:"
+        : "Objects on the heap — one list, no hash table, so every slot is visited:";
+      mn.textContent = sim.done && sim.found
+        ? "No shortcut: the match was reached only by walking slot to slot."
+        : "Contiguous slots" + (isTuple ? " in a locked tuple" : "") + " — checking a value means visiting each slot.";
+    }
+    mv.innerHTML = h;
+  }
+  function twoSumMark(k) {
+    if (sim.done && sim.found && (k === sim.pair[0] || k === sim.pair[1])) return { cls: "match", mark: "\u25BC", col: "color:#0a7d2c;" };
+    if (!sim.done) {
+      if (k === sim.i && sim.mode === "hashmap") return { cls: "i", mark: "\u25BC", col: "color:#0071e3;" };
+      if (k === sim.i && sim.mode === "brute") return { cls: "i", mark: "\u25BC", col: "color:#0071e3;" };
+      if (k === sim.j && sim.mode === "brute") return { cls: "j shake", mark: "\u25BC", col: "color:#c8102e;" };
+      if (sim.mode === "hashmap" && Object.prototype.hasOwnProperty.call(sim.map, sim.nums[k]) && k < sim.i) return { cls: "seen" };
+    }
+    return null;
+  }
+  function renderMemTwoSum() {
+    var mv = $("memView"), mt = $("memTitle"), mn = $("memNote"), h = "";
+    h += "<div class='obj' id='obj-list'><div class='oid'>list#1 — nums (target " + sim.target + ")</div>"
+      + elStrip(sim.nums, twoSumMark) + "</div>";
+    if (sim.mode === "hashmap") {
+      var keys = sim.order.filter(function (v, idx) { return sim.order.indexOf(v) === idx; });
+      h += "<div class='obj' id='obj-set'><div class='oid'>dict#1 — seen {value: index}</div><div class='elrow'>";
+      if (!keys.length) h += "<div class='bucket'>· empty ·</div>";
+      keys.forEach(function (v) {
+        var need = sim.target - (sim.step > 0 && !sim.done ? sim.nums[sim.i - 1] : 0);
+        h += "<div class='bucket full" + (v === need && !sim.done ? " target" : "") + "'>" + v + "→" + sim.map[v] + "</div>";
+      });
+      h += "</div></div>";
+      mt.textContent = "Objects on the heap — value → index map plus the input list:";
+      mn.textContent = sim.done && sim.found
+        ? "Complement " + (sim.target - sim.nums[sim.pair[1]]) + " was already stored → [" + sim.pair + "]."
+        : "Each step checks target−x in the map, then stores x.";
+    } else {
+      mt.textContent = "Objects on the heap — one list, every pair is tried:";
+      mn.textContent = sim.done && sim.found
+        ? "Found [" + sim.pair + "]: " + sim.nums[sim.pair[0]] + "+" + sim.nums[sim.pair[1]] + "=" + sim.target + "."
+        : "Checking nums[i]+nums[j] against " + sim.target + ".";
+    }
+    mv.innerHTML = h;
+  }
+  function renderMemAnagram() {
+    var mv = $("memView"), mt = $("memTitle"), mn = $("memNote"), h = "";
+    if (sim.mode === "sort") {
+      h += "<div class='obj' id='obj-list'><div class='oid'>sorted(s) = \"" + sim.ss + "\"</div>"
+        + strStrip(sim.ss, function (k) {
+            if (sim.done && sim.found) return { cls: "match" };
+            if (!sim.done && k === sim.i) return { cls: "i", mark: "\u25BC", col: "color:#0071e3;" };
+            if (k < sim.i) return { cls: "seen" };
+            return null;
+          }) + "</div>";
+      h += "<div class='obj' id='obj-set'><div class='oid'>sorted(t) = \"" + sim.tt + "\"</div>"
+        + strStrip(sim.tt, function (k) {
+            if (sim.done && sim.found) return { cls: "match" };
+            if (!sim.done && k === sim.i) return { cls: "j shake", mark: "\u25BC", col: "color:#c8102e;" };
+            if (k < sim.i) return { cls: "seen" };
+            return null;
+          }) + "</div>";
+      mt.textContent = "Objects on the heap — both sorted strings, compared slot by slot:";
+      mn.textContent = sim.s.length !== sim.t.length ? "Different lengths can never be anagrams."
+        : (sim.done ? (sim.found ? "Every slot matches." : "First mismatch at slot " + sim.mismatch + ".") : "Compare slot " + sim.i + ".");
+    } else {
+      h += "<div class='obj' id='obj-list'><div class='oid'>s = \"" + sim.s + "\" (phase " + (sim.phase === 0 ? "count" : sim.phase === 1 ? "subtract" : "verify") + ")</div>"
+        + strStrip(sim.s, function (k) {
+            if (sim.phase > 0) return { cls: "seen" };
+            if (sim.phase === 0 && !sim.done && k === sim.i) return { cls: "i", mark: "\u25BC", col: "color:#0071e3;" };
+            if (sim.phase === 0 && k < sim.i) return { cls: "seen" };
+            return null;
+          }) + "</div>";
+      h += "<div class='obj' id='obj-set'><div class='oid'>t = \"" + sim.t + "\" + counts dict</div>"
+        + strStrip(sim.t, function (k) {
+            if (sim.phase === 0) return null;
+            if (sim.phase === 1 && !sim.done && k === sim.i) return { cls: "j shake", mark: "\u25BC", col: "color:#c8102e;" };
+            if (sim.phase === 1 && k < sim.i) return { cls: "seen" };
+            if (sim.phase === 2) return { cls: "seen" };
+            return null;
+          });
+      var ck = Object.keys(sim.counts).sort();
+      h += "<div class='elrow' style='margin-top:6px;'>";
+      if (!ck.length) h += "<div class='bucket'>· counts empty ·</div>";
+      ck.forEach(function (ch) {
+        h += "<div class='bucket" + (sim.counts[ch] !== 0 ? " full" : "") + "'>" + ch + ":" + sim.counts[ch] + "</div>";
+      });
+      h += "</div></div>";
+      mt.textContent = "Objects on the heap — input strings plus the frequency map:";
+      mn.textContent = sim.done ? sim.note : (sim.phase === 0 ? "Build counts from s." : sim.phase === 1 ? "Consume t; negatives fail fast." : "Verify every count is zero.");
+    }
+    mv.innerHTML = h;
+  }
+  function renderMemGroup() {
+    var mv = $("memView"), mt = $("memTitle"), mn = $("memNote"), h = "";
+    h += "<div class='obj' id='obj-list'><div class='oid'>list#1 — words (input)</div>"
+      + wordChips(sim.words, function (k) {
+          if (!sim.done && k === sim.i) return { cls: "i" };
+          if (k < sim.i || sim.done) return { cls: "seen" };
+          return null;
+        }) + "</div>";
+    h += "<div class='obj' id='obj-set'><div class='oid'>dict#1 — groups {sorted key: words}</div><div class='elrow'>";
+    if (!sim.order.length) h += "<div class='bucket'>· no buckets yet ·</div>";
+    sim.order.forEach(function (k) {
+      var isCur = sim.step > 0 && sortedKey(sim.done ? sim.words[sim.words.length - 1] : sim.words[sim.i - 1]) === k;
+      h += "<div class='bucket full" + (isCur && !sim.done ? " target" : "") + "'>'" + k + "'<br>" + sim.groups[k].join(", ") + "</div>";
+    });
+    h += "</div></div>";
+    mt.textContent = "Objects on the heap — word list plus one bucket per sorted key:";
+    mn.textContent = sim.done ? sim.note : (sim.step === 0 ? "Press Play Step: each word is hashed to its sorted key." : sim.note);
+    mv.innerHTML = h;
+  }
+  function drawArrows() {
+    try {
+      var svg = $("arrows"), viz = svg.parentNode;
+      if (!viz.getBoundingClientRect) return;
+      var pairs = [["var-nums", "obj-list"], ["var-seen", "obj-set"], ["var-t", "obj-tuple"]];
+      var vb = viz.getBoundingClientRect(), h = "";
+      pairs.forEach(function (pr) {
+        var a = document.getElementById(pr[0]), b = document.getElementById(pr[1]);
+        if (!a || !b || !a.getBoundingClientRect || !b.getBoundingClientRect) return;
+        var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        if (!ra.width && !ra.height) return;
+        var x1 = ra.right - vb.left, y1 = ra.top + ra.height / 2 - vb.top;
+        var x2 = rb.left - vb.left, y2 = rb.top + rb.height / 2 - vb.top;
+        h += "<line x1='" + x1 + "' y1='" + y1 + "' x2='" + x2 + "' y2='" + y2
+          + "' stroke='#0071e3' stroke-width='2' marker-end='url(#ah)'/>";
+      });
+      svg.setAttribute("width", viz.offsetWidth);
+      svg.setAttribute("height", viz.offsetHeight);
+      svg.innerHTML = "<defs><marker id='ah' markerWidth='8' markerHeight='8' refX='7' refY='4' orient='auto'>"
+        + "<path d='M0,0 L8,4 L0,8' fill='#0071e3'/></marker></defs>" + h;
+    } catch (e) { /* headless test env: no geometry */ }
+  }
+  var CODE = {
+    "contains-duplicate": {
+      brute: ["from typing import List",
+        "",
+        "class Solution:",
+        "    def containsDuplicate(self, nums: List[int]) -> bool:",
+        "        n = len(nums)",
+        "        for i in range(n):",
+        "            for j in range(i + 1, n):",
+        "                if nums[i] == nums[j]:",
+        "                    return True",
+        "        return False",
+        "",
+        "sol = Solution()",
+        "print(sol.containsDuplicate([1, 2, 3, 1]))  # True"],
+      set: ["from typing import List",
+        "",
+        "class Solution:",
+        "    def containsDuplicate(self, nums: List[int]) -> bool:",
+        "        seen = set()",
+        "        for x in nums:",
+        "            if x in seen:",
+        "                return True",
+        "            seen.add(x)",
+        "        return False",
+        "",
+        "sol = Solution()",
+        "print(sol.containsDuplicate([1, 2, 3, 1]))  # True"],
+      tuple: ["from typing import List",
+        "",
+        "class Solution:",
+        "    def containsDuplicate(self, nums: List[int]) -> bool:",
+        "        t = tuple(nums)  # locked: no append, no pop",
+        "        n = len(t)",
+        "        for i in range(n):",
+        "            for j in range(i + 1, n):",
+        "                if t[i] == t[j]:  # still a linear walk",
+        "                    return True",
+        "        return False",
+        "",
+        "sol = Solution()",
+        "print(sol.containsDuplicate([1, 2, 3, 1]))  # True"]
+    },
+    "two-sum": {
+      brute: ["from typing import List",
+        "",
+        "class Solution:",
+        "    def twoSum(self, nums: List[int], target: int) -> List[int]:",
+        "        n = len(nums)",
+        "        for i in range(n):",
+        "            for j in range(i + 1, n):",
+        "                if nums[i] + nums[j] == target:",
+        "                    return [i, j]",
+        "        return []",
+        "",
+        "sol = Solution()",
+        "print(sol.twoSum([2, 7, 11, 15], 9))  # [0, 1]"],
+      hashmap: ["from typing import List",
+        "",
+        "class Solution:",
+        "    def twoSum(self, nums: List[int], target: int) -> List[int]:",
+        "        seen = {}",
+        "        for i, x in enumerate(nums):",
+        "            if target - x in seen:",
+        "                return [seen[target - x], i]",
+        "            seen[x] = i",
+        "        return []",
+        "",
+        "sol = Solution()",
+        "print(sol.twoSum([2, 7, 11, 15], 9))  # [0, 1]"]
+    },
+    "valid-anagram": {
+      count: ["from typing import List",
+        "",
+        "class Solution:",
+        "    def isAnagram(self, s: str, t: str) -> bool:",
+        "        counts = {}",
+        "        # count letters of s",
+        "        for ch in s: counts[ch] = counts.get(ch, 0) + 1",
+        "        # subtract letters of t",
+        "        for ch in t: counts[ch] = counts.get(ch, 0) - 1",
+        "        return all(v == 0 for v in counts.values())",
+        "",
+        "sol = Solution()",
+        'print(sol.isAnagram("anagram", "nagaram"))  # True'],
+      sort: ["from typing import List",
+        "",
+        "class Solution:",
+        "    def isAnagram(self, s: str, t: str) -> bool:",
+        "        if len(s) != len(t):",
+        "            return False",
+        "        ss, tt = sorted(s), sorted(t)",
+        "        for a, b in zip(ss, tt):",
+        "            if a != b:",
+        "                return False",
+        "        return True",
+        "",
+        "sol = Solution()",
+        'print(sol.isAnagram("anagram", "nagaram"))  # True']
+    },
+    "group-anagrams": {
+      hash: ["from collections import defaultdict",
+        "from typing import List",
+        "",
+        "class Solution:",
+        "    def groupAnagrams(self, strs: List[str]) -> List[List[str]]:",
+        "        groups = defaultdict(list)",
+        "        for s in strs:",
+        '            groups["".join(sorted(s))].append(s)',
+        "        return list(groups.values())",
+        "",
+        "sol = Solution()",
+        'print(sol.groupAnagrams(["eat", "tea", "tan"]))']
+    }
+  };
+  function codeLines() {
+    var p = sim.prog || "contains-duplicate";
+    var per = CODE[p] || CODE["contains-duplicate"];
+    return per[sim.mode] || per[Object.keys(per)[0]];
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function hi(t) {
+    var h = esc(t), ci = h.indexOf("#"), code = h, com = "";
+    if (ci !== -1) { code = h.slice(0, ci); com = "<span class='tok-c'>" + h.slice(ci) + "</span>"; }
+    code = code.replace(/("[^"]*"|'[^']*')/g, "<span class='tok-s'>$1</span>");
+    code = code.replace(/\b(def|return|for|in|if|else|from|import|as|self|None|True|False)\b/g, "<span class='tok-k'>$1</span>");
+    code = code.replace(/\b(\d+)\b/g, "<span class='tok-n'>$1</span>");
+    return code + com;
+  }
+  function renderCode() {
+    var lines = codeLines(), h = "";
+    lines.forEach(function (t, k) {
+      var n = k + 1, cur = (n === sim.line);
+      h += "<div class='cl" + (cur ? " cur" : "") + "'><span class='ln'>"
+        + (cur ? "\u25B8 " : "") + n + "</span><span class='lc'>"
+        + (t === "" ? "&nbsp;" : hi(t)) + "</span></div>";
+    });
+    $("codeView").innerHTML = h;
+  }
+  function cell(text, cls) {
+    var d = document.createElement("div");
+    d.className = "cell" + (cls ? " " + cls : ""); d.textContent = text;
+    return d;
+  }
+  function renderDupCells() {
+    var c = $("cells"), p = $("ptrs");
+    sim.arr.forEach(function (v, k) {
+      var d = cell(v);
+      if ((sim.mode === "brute" || sim.mode === "tuple") && !sim.done) {
+        if (k === sim.i) d.className += " i";
+        if (k === sim.j) d.className += " j shake";
+      }
+      if (sim.mode === "set") {
+        if (k < sim.i || (sim.done && !sim.found)) d.className += " seen";
+        if (k === sim.i - 1 && !sim.done) d.className += " i";
+      }
+      if (sim.done && sim.found) {
+        if (sim.mode === "set" && v === sim.hit) d.className += " match";
+        if (sim.mode !== "set" && (k === sim.i || k === sim.j)) d.className += " match";
+      }
+      c.appendChild(d);
+    });
+    if ((sim.mode === "brute" || sim.mode === "tuple") && !sim.done) {
+      p.innerHTML = "<div class='note'>i = " + sim.i + ", j = " + sim.j + "</div>";
+    }
+  }
+  function verdictText() {
+    var p = sim.prog || "contains-duplicate";
+    if (p === "two-sum") return sim.found ? ("Found [" + sim.pair + "] after " + sim.ops + " lookups.")
+      : ("No pair sums to " + sim.target + ". " + sim.ops + " lookups.");
+    if (p === "valid-anagram") return sim.found ? ("Anagrams! Verified in " + sim.ops + " steps.")
+      : ("Not anagrams. " + sim.ops + " steps.");
+    if (p === "group-anagrams") return ("Grouped " + sim.ops + " words into " + Object.keys(sim.groups).length + " buckets.");
+    return sim.found
+      ? "Duplicate found after " + sim.ops + " " + (sim.mode === "set" ? "lookups." : "comparisons.")
+      : "No duplicate. " + sim.ops + " " + (sim.mode === "set" ? "lookups." : "comparisons.");
+  }
+  function render() {
+    var c = $("cells"); c.innerHTML = "";
+    var p = $("ptrs"); p.innerHTML = "";
+    var pg = sim.prog || "contains-duplicate";
+    if (pg === "contains-duplicate") renderDupCells();
+    else if (pg === "two-sum") {
+      sim.nums.forEach(function (v, k) {
+        var cls = "";
+        if (sim.done && sim.found && (k === sim.pair[0] || k === sim.pair[1])) cls = "match";
+        else if (!sim.done) {
+          if (k === sim.i && sim.mode === "hashmap") cls = "i";
+          if (k === sim.i && sim.mode === "brute") cls = "i";
+          if (k === sim.j && sim.mode === "brute") cls = "j shake";
+          if (sim.mode === "hashmap" && Object.prototype.hasOwnProperty.call(sim.map, v) && k < sim.i) cls = "seen";
+        } else if (sim.mode === "hashmap") cls = "seen";
+        c.appendChild(cell(v, cls));
+      });
+      p.innerHTML = "<div class='note'>target = " + sim.target
+        + (sim.mode === "brute" && !sim.done ? ", i = " + sim.i + ", j = " + sim.j : "")
+        + (sim.mode === "hashmap" && !sim.done && sim.step > 0 ? ", need = " + (sim.target - sim.nums[sim.i - 1]) : "")
+        + "</div>";
+    } else if (pg === "valid-anagram") {
+      $("stageTitle").textContent = "Strings s=\"" + sim.s + "\" t=\"" + sim.t + "\"";
+      sim.s.split("").forEach(function (ch, k) {
+        var cls = "";
+        if (sim.mode === "count") {
+          if (sim.phase > 0 || sim.done) cls = "seen";
+          else if (k === sim.i) cls = "i";
+          else if (k < sim.i) cls = "seen";
+          if (sim.done && sim.found) cls = "match";
+        } else {
+          if (sim.done && sim.found) cls = "match";
+          else if (!sim.done && k === sim.i) cls = "i";
+        }
+        c.appendChild(cell(ch, cls));
+      });
+      var trow = document.createElement("div");
+      trow.className = "cells"; trow.style.marginTop = "6px";
+      (sim.mode === "sort" ? sim.tt : sim.t).split("").forEach(function (ch, k) {
+        var cls2 = "";
+        if (sim.done && sim.found) cls2 = "match";
+        else if (!sim.done && k === sim.i) cls2 = sim.mode === "sort" ? "j shake" : "j shake";
+        else if (k < sim.i) cls2 = "seen";
+        var d = cell(ch, cls2); trow.appendChild(d);
+      });
+      var lab = document.createElement("div");
+      lab.className = "note";
+      lab.textContent = sim.mode === "sort" ? "bottom row: sorted(t)" : "bottom row: t (consume)";
+      p.appendChild(trow); p.appendChild(lab);
+    } else {
+      sim.words.forEach(function (w, k) {
+        var cls3 = "";
+        if (!sim.done && k === sim.i) cls3 = "i";
+        else if (k < sim.i || sim.done) cls3 = "seen";
+        if (sim.done) cls3 = "seen";
+        var d = cell(w, cls3); d.style.minWidth = "0"; d.style.padding = "0 10px";
+        c.appendChild(d);
+      });
+      p.innerHTML = "<div class='note'>" + sim.words.length + " words → " + Object.keys(sim.groups).length + " buckets so far</div>";
+    }
+    renderFrames();
+    renderMem();
+    renderCode();
+    renderPipe();
+    updateProgress();
+    updateComplexity();
+    drawArrows();
+    renderCompare();
+    renderLoopPtrs();
+    $("opsVal").textContent = sim.ops;
+    $("stepVal").textContent = sim.step;
+    $("noteVal").textContent = sim.note;
+    if (sim.done) {
+      var v = $("verdict");
+      v.textContent = verdictText();
+      v.className = (sim.found || pg === "group-anagrams") ? "true" : "false";
+      if (timer) { clearInterval(timer); timer = null; $("runBtn").textContent = "Run to End"; }
+    }
+    $("intoBtn").disabled = sim.done;
+  }
+  function pipeStages(a, b, c, d, done) {
+    $("pipeVal").textContent = a; $("pipeHash").textContent = b;
+    $("pipeMod").textContent = c; $("pipeSlot").textContent = d;
+    [$("pipeVal"), $("pipeHash"), $("pipeMod"), $("pipeSlot")].forEach(function (el) { el.className = "pipe" + (done ? " done" : ""); });
+  }
+  function renderHashPipe() {
+    var hp = $("hashPipe");
+    if ((sim.prog || "contains-duplicate") !== "contains-duplicate" || sim.mode !== "set") { hp.style.display = "none"; return; }
+    hp.style.display = "flex";
+    var curVal = null;
+    if (sim.step > 0) {
+      curVal = (sim.done && sim.found) ? sim.hit
+        : sim.arr[(sim.done && !sim.found) ? sim.arr.length - 1 : sim.i - 1];
+    }
+    if (curVal === null) pipeStages("?", "hash()", "% 8", "slot ?", false);
+    else {
+      var slot = slotOf(curVal, 8);
+      pipeStages(String(curVal), "hash(" + curVal + ")=" + curVal, curVal + "%8=" + slot, "slot " + slot, true);
+    }
+  }
+  function renderPipe() {
+    var pg = sim.prog || "contains-duplicate", hp = $("hashPipe");
+    if (pg === "contains-duplicate") { renderHashPipe(); return; }
+    if (pg === "two-sum" && sim.mode === "hashmap") {
+      hp.style.display = "flex";
+      if (sim.step === 0) pipeStages("?", "target−x", "in map?", "slot ?", false);
+      else {
+        var x = sim.done && sim.found ? sim.nums[sim.pair[1]] : sim.nums[sim.i - 1];
+        var need = sim.target - x;
+        var hit = Object.prototype.hasOwnProperty.call(sim.map, need) || (sim.done && sim.found);
+        pipeStages(String(x), "need=" + need, hit ? "in map ✓" : "not in map", hit ? "pair!" : "store " + x, true);
+        if (!hit && !sim.done) $("pipeMod").className = "pipe";
+      }
+      return;
+    }
+    if (pg === "group-anagrams") {
+      hp.style.display = "flex";
+      if (sim.step === 0) pipeStages("?", "sorted()", "key", "bucket ?", false);
+      else {
+        var w = sim.done ? sim.words[sim.words.length - 1] : sim.words[sim.i - 1];
+        var k = sortedKey(w);
+        pipeStages(w, "sorted=" + k, "hash(key)", "bucket " + (sim.order.indexOf(k) + 1), true);
+      }
+      return;
+    }
+    if (pg === "valid-anagram" && sim.mode === "count") {
+      hp.style.display = "flex";
+      if (sim.step === 0) pipeStages("?", "counts{}", "+1 / −1", "zero?", false);
+      else {
+        var ch = sim.phase === 0 ? sim.s[Math.max(0, sim.i - 1)] : sim.t[Math.max(0, sim.i - 1)];
+        pipeStages(String(ch || "?"), "counts[" + (ch || "?") + "]=" + (sim.counts[ch || ""] || 0), sim.phase === 0 ? "+1 (s)" : "−1 (t)", "all zero?", true);
+      }
+      return;
+    }
+    hp.style.display = "none";
+  }
+  function progressTotal() {
+    var pg = sim.prog || "contains-duplicate";
+    if (pg === "two-sum") return sim.mode === "hashmap" ? sim.nums.length : sim.nums.length * (sim.nums.length - 1) / 2;
+    if (pg === "valid-anagram") return sim.mode === "sort" ? Math.max(sim.ss.length, 1) : (sim.s.length + sim.t.length + 1);
+    if (pg === "group-anagrams") return Math.max(sim.words.length, 1);
+    return sim.mode === "set" ? sim.arr.length : sim.arr.length * (sim.arr.length - 1) / 2;
+  }
+  function progressUnit() {
+    var pg = sim.prog || "contains-duplicate";
+    if (pg === "contains-duplicate") return sim.mode === "set" ? "lookups" : "comparisons";
+    if (pg === "two-sum") return sim.mode === "hashmap" ? "lookups" : "comparisons";
+    if (pg === "valid-anagram") return "steps";
+    return "words";
+  }
+  function updateProgress() {
+    var total = progressTotal();
+    var pct = total ? Math.min(100, Math.round(sim.ops / total * 100)) : 0;
+    $("pfill").style.width = pct + "%";
+    $("plabel").textContent = sim.ops + " / " + total + " " + progressUnit() + " (" + pct + "%)";
+  }
+  var COMPLEXITY = {
+    "contains-duplicate|brute": ["O(n²)", "O(1)"],
+    "contains-duplicate|tuple": ["O(n²)", "O(n) — locked tuple copy"],
+    "contains-duplicate|set": ["O(n) average", "O(n) — hash table"],
+    "two-sum|brute": ["O(n²)", "O(1)"],
+    "two-sum|hashmap": ["O(n) average", "O(n) — value→index map"],
+    "valid-anagram|count": ["O(n)", "O(k) — k distinct letters"],
+    "valid-anagram|sort": ["O(n log n)", "O(n) — sorted copies"],
+    "group-anagrams|hash": ["O(n·k log k)", "O(n·k) — groups"]
+  };
+  function updateComplexity() {
+    var el = $("complexity");
+    if (!el) return;
+    var c = COMPLEXITY[(sim.prog || "contains-duplicate") + "|" + sim.mode] || ["—", "—"];
+    el.textContent = "Time " + c[0] + " · Space " + c[1] + " · this run: " + sim.ops + " " + progressUnit() + ".";
+  }
+  function escXml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function renderCompare() {
+    var svg = $("compareSvg");
+    if (!svg) return;
+    var pg = sim.prog || "contains-duplicate";
+    var a = null, b = null, label = "", hit = false;
+    var top = $("cells").children;
+    if (((pg === "contains-duplicate" && (sim.mode === "brute" || sim.mode === "tuple")) ||
+        (pg === "two-sum" && sim.mode === "brute")) && (!sim.done || sim.found)) {
+      var arr = (pg === "two-sum") ? sim.nums : sim.arr;
+      a = top[sim.i]; b = top[sim.j];
+      hit = sim.done && sim.found;
+      if (a && b) label = arr[sim.i] + " vs " + arr[sim.j];
+    } else if (pg === "valid-anagram" && sim.mode === "sort" && !sim.done && sim.s.length === sim.t.length) {
+      var rows = $("ptrs").querySelectorAll(".cells");
+      var bottom = rows.length ? rows[rows.length - 1].children : null;
+      a = top[sim.i];
+      b = bottom ? bottom[sim.i] : null;
+      if (a && b) label = sim.ss[sim.i] + " vs " + sim.tt[sim.i];
+    }
+    var card = $("vizCard");
+    if (!a || !b || !card) { svg.style.display = "none"; svg.innerHTML = ""; return; }
+    try {
+      var cb = card.getBoundingClientRect();
+      var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      if (!ra.width || !rb.width) { svg.style.display = "none"; return; }
+      var x1 = ra.left + ra.width / 2 - cb.left, y1 = ra.top - cb.top;
+      var x2 = rb.left + rb.width / 2 - cb.left, y2 = rb.top - cb.top;
+      var mx = (x1 + x2) / 2, my = Math.min(y1, y2) - 30;
+      svg.setAttribute("width", card.offsetWidth);
+      svg.setAttribute("height", card.offsetHeight);
+      var hc = hit ? " hit" : "";
+      svg.innerHTML = "<path class='cmp" + hc + "' d='M" + x1 + "," + y1
+        + " Q" + mx + "," + my + " " + x2 + "," + y2 + "'/>"
+        + "<circle class='dot" + hc + "' cx='" + x1 + "' cy='" + y1 + "' r='4'/>"
+        + "<circle class='dot" + hc + "' cx='" + x2 + "' cy='" + y2 + "' r='4'/>"
+        + "<text class='clabel' x='" + mx + "' y='" + (my - 5) + "'>" + escXml(label) + "</text>";
+      svg.style.display = "block";
+    } catch (e) { svg.style.display = "none"; }
+  }
+  var lastIJ = { key: "", i: -1, j: -1 };
+  function renderLoopPtrs() {
+    var lane = $("ploop"), mi = $("ploopI"), mj = $("ploopJ"), tick = $("ploopTick");
+    if (!lane || !mi || !mj) return;
+    var pg = sim.prog || "contains-duplicate";
+    var pair = ((pg === "contains-duplicate" && (sim.mode === "brute" || sim.mode === "tuple")) ||
+      (pg === "two-sum" && sim.mode === "brute"));
+    if (!pair) { lane.style.display = "none"; lastIJ.key = ""; return; }
+    var kids = $("cells").children;
+    var a = kids[sim.i], b = kids[sim.j];
+    if (!a || !b) { lane.style.display = "none"; return; }
+    lane.style.display = "block";
+    var lr = lane.getBoundingClientRect();
+    var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    if (!ra.width || !rb.width) return;
+    var xa = ra.left + ra.width / 2 - lr.left, xb = rb.left + rb.width / 2 - lr.left;
+    var key = pg + "|" + sim.mode + "|" + kids.length;
+    if (lastIJ.key !== key || sim.step === 0) {
+      mi.style.transition = "none"; mj.style.transition = "none";
+      mi.style.transform = "translate(" + xa + "px,0) translateX(-50%)";
+      mj.style.transform = "translate(" + xb + "px,0) translateX(-50%)";
+      void mi.offsetWidth;
+      mi.style.transition = ""; mj.style.transition = "";
+      lastIJ = { key: key, i: sim.i, j: sim.j };
+      return;
+    }
+    var iMoved = (sim.i !== lastIJ.i), jMoved = (sim.j !== lastIJ.j);
+    mi.style.transform = "translate(" + xa + "px,0) translateX(-50%)";
+    mj.style.transform = "translate(" + xb + "px,0) translateX(-50%)";
+    if ((iMoved || jMoved) && tick) {
+      var tx = iMoved ? xa : xb;
+      tick.textContent = "+1";
+      tick.style.transform = "translate(" + tx + "px,0) translateX(-50%)";
+      tick.classList.remove("go");
+      void tick.offsetWidth;
+      tick.classList.add("go");
+    }
+    lastIJ = { key: key, i: sim.i, j: sim.j };
+  }
+  var animating = false;
+  function setButtons(en) {
+    ["playBtn", "intoBtn", "runBtn", "resetBtn", "modeSel", "arrSel", "speedSel", "progSel", "targetInput", "customInput"].forEach(function (id) {
+      if ($(id)) $(id).disabled = !en;
+    });
+    if (en) $("intoBtn").disabled = sim.done;
+  }
+  function animatedSetStep() {
+    if (animating) return;
+    try {
+      if (sim.done || sim.i >= sim.arr.length) { advance(); return; }
+      var v = sim.arr[sim.i], slot = slotOf(v, 8);
+      var srcEl = $("cells").children[sim.i];
+      var buckets = $("memView").querySelectorAll(".bucket");
+      var dstEl = buckets[slot];
+      var viz = $("memView"), depth = 0;
+      while (viz && (!viz.className || viz.className.indexOf("viz") === -1) && depth++ < 6) viz = viz.parentNode;
+      if (!srcEl || !dstEl || !viz || !viz.getBoundingClientRect) { advance(); return; }
+      var rs = srcEl.getBoundingClientRect();
+      if (!rs.width) { advance(); return; }
+      var leg = Math.max(120, Math.min(450, parseInt($("speedSel").value, 10) / 2));
+      animating = true; setButtons(false);
+      var vb = viz.getBoundingClientRect();
+      var chip = document.createElement("div");
+      chip.className = "fly-chip"; chip.textContent = v;
+      chip.style.transform = "translate(" + (rs.left - vb.left) + "px," + (rs.top - vb.top) + "px)";
+      viz.appendChild(chip);
+      var rp = $("pipeVal").getBoundingClientRect();
+      var x1 = rp.left - vb.left, y1 = rp.top - vb.top;
+      var raf = window.requestAnimationFrame || function (fn) { fn(); };
+      raf(function () {
+        chip.style.transform = "translate(" + x1 + "px," + y1 + "px)";
+      });
+      setTimeout(function () {
+        $("pipeHash").className = "pipe lit";
+        $("pipeHash").textContent = "hash(" + v + ")=" + v;
+        var rb = dstEl.getBoundingClientRect();
+        chip.style.transform = "translate(" + (rb.left - vb.left) + "px," + (rb.top - vb.top) + "px)";
+        setTimeout(function () {
+          chip.style.opacity = "0";
+          setTimeout(function () {
+            if (chip.parentNode) chip.parentNode.removeChild(chip);
+            animating = false; setButtons(true);
+            advance();
+          }, 160);
+        }, leg);
+      }, leg);
+    } catch (e) { animating = false; setButtons(true); advance(); }
+  }
+  function advance() { stepSim(sim); render(); }
+  $("playBtn").onclick = function () {
+    if (animating) return;
+    if (sim.done) { reset(); return; }
+    if ((sim.prog || "contains-duplicate") === "contains-duplicate" && sim.mode === "set") animatedSetStep();
+    else advance();
+  };
+  $("intoBtn").onclick = function () { if (!animating) { stepInto(sim); render(); } };
+  $("runBtn").onclick = function () {
+    if (animating) return;
+    if (timer) { clearInterval(timer); timer = null; $("runBtn").textContent = "Run to End"; return; }
+    if (sim.done) reset();
+    $("runBtn").textContent = "Pause";
+    timer = setInterval(function () {
+      if (sim.done) { clearInterval(timer); timer = null; $("runBtn").textContent = "Run to End"; return; }
+      advance();
+    }, parseInt($("speedSel").value, 10));
+  };
+  $("resetBtn").onclick = reset;
+  $("arrSel").onchange = reset; $("modeSel").onchange = reset;
+  $("targetInput").onchange = reset;
+  $("progSel").onchange = function () { applyProg($("progSel").value, false); reset(); };
+  $("customInput").onchange = function () {
+    try { localStorage.setItem("viz-custom-" + prog(), $("customInput").value.trim()); } catch (e) {}
+    reset();
+  };
+  $("customInput").oninput = function () { $("customInput").classList.remove("bad"); };
+  $("fitBtn").onclick = function () {
+    var on = document.body.classList.toggle("compact");
+    $("fitBtn").textContent = on ? "Compact: On" : "Compact: Off";
+    try { localStorage.setItem("viz-compact", on ? "1" : "0"); } catch (e) {}
+    render();
+  };
+  try {
+    if (localStorage.getItem("viz-compact") === "1") {
+      document.body.classList.add("compact");
+      $("fitBtn").textContent = "Compact: On";
+    }
+  } catch (e) {}
+  function makeAdjustable(divId, leftId, rightId, storeKey, defPct) {
+    var div = $(divId);
+    if (!div) return;
+    var left = $(leftId), right = $(rightId), cont = div.parentNode;
+    var pct = defPct;
+    try {
+      var saved = parseFloat(localStorage.getItem(storeKey));
+      if (!isNaN(saved) && saved >= 20 && saved <= 85) pct = saved;
+    } catch (e) {}
+    function stacked() {
+      return window.matchMedia && window.matchMedia("(max-width:1020px)").matches;
+    }
+    function apply() {
+      if (stacked()) { left.style.flex = ""; right.style.flex = ""; return; }
+      left.style.flex = "0 0 " + pct + "%";
+      right.style.flex = "1 1 0";
+    }
+    apply();
+    function move(ev) {
+      var x = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+      var r = cont.getBoundingClientRect();
+      if (!r.width) return;
+      pct = Math.min(85, Math.max(20, (x - r.left) / r.width * 100));
+      apply();
+      drawArrows();
+      renderCompare();
+      renderLoopPtrs();
+    }
+    function stop() {
+      div.classList.remove("active");
+      document.removeEventListener("mousemove", move);
+      document.removeEventListener("mouseup", stop);
+      document.removeEventListener("touchmove", move);
+      document.removeEventListener("touchend", stop);
+      try { localStorage.setItem(storeKey, String(Math.round(pct))); } catch (e) {}
+    }
+    div.addEventListener("mousedown", function (ev) {
+      if (stacked()) return;
+      ev.preventDefault();
+      div.classList.add("active");
+      document.addEventListener("mousemove", move);
+      document.addEventListener("mouseup", stop);
+    });
+    div.addEventListener("touchstart", function (ev) {
+      if (stacked()) return;
+      div.classList.add("active");
+      document.addEventListener("touchmove", move, { passive: false });
+      document.addEventListener("touchend", stop);
+    }, { passive: true });
+    div.addEventListener("dblclick", function () {
+      pct = defPct; apply(); drawArrows(); renderCompare(); renderLoopPtrs();
+      try { localStorage.removeItem(storeKey); } catch (e) {}
+    });
+    if (window.matchMedia && window.matchMedia("(max-width:1020px)").addEventListener) {
+      window.matchMedia("(max-width:1020px)").addEventListener("change", apply);
+    }
+  }
+  makeAdjustable("splitDiv", "vizCard", "codeCard", "viz-split", 62);
+  makeAdjustable("vizDiv", "framesPanel", "heapPanel", "viz-frames", 38);
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("resize", function () { if (sim) render(); });
+  }
+  (function initFromURL() {
+    var p = "contains-duplicate";
+    try {
+      var q = new URL(window.location.href).searchParams.get("prog");
+      if (q && PROGRAMS[q]) p = q;
+    } catch (e) {}
+    applyProg(p, false);
+  })();
+  reset();
+})();
+if (typeof globalThis !== "undefined") {
+  globalThis.ContainsDuplicate = { newSim: newSim, stepSim: stepSim, stepInto: stepInto };
+  globalThis.Visualizer = { PROGRAMS: PROGRAMS, newSim: newSim, newTwoSum: newTwoSum,
+    newAnagram: newAnagram, newGroup: newGroup, stepSim: stepSim, stepInto: stepInto, sortedKey: sortedKey };
+}
+</script>
+</body>
+</html>
