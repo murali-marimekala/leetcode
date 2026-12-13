@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeetCode Visualizer — Stack &amp; Heap</title>
+<style>
+:root { --bg:#f4f4f2; --card:#fff; --ink:#1d1d1f; --muted:#6e6e73;
+--line:#d8d8d4; --accent:#0071e3; --good:#0a7d2c; --radius:10px; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif; }
+main { padding:24px; max-width:760px; }
+h1 { font-size:22px; margin:0 0 4px; }
+p.sub { color:var(--muted); font-size:14px; margin:0 0 12px; }
+.prog { background:var(--card); border:1px solid var(--line);
+border-radius:var(--radius); padding:14px; margin-top:12px;
+display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.prog h2 { font-size:16px; margin:0 0 4px; }
+.prog p { font-size:13px; color:var(--muted); margin:0; }
+.badge { font-size:11px; font-weight:700; border-radius:20px; padding:2px 10px; }
+.badge.ready { background:#dcf2e2; color:var(--good); }
+.badge.soon { background:#e8e8ed; color:var(--muted); }
+a.open { background:var(--accent); color:#fff; text-decoration:none;
+border-radius:8px; padding:8px 14px; font-size:13px; white-space:nowrap; }
+span.soon { color:var(--muted); font-size:13px; white-space:nowrap; }
+</style>
+</head>
+<body>
+<main>
+<h1>LeetCode Visualizer</h1>
+<p class="sub">Watch data structures work: call-stack frames on the left, heap objects on the right, live arrows for every reference — plus the Python line being executed.</p>
+<div class="prog">
+<div><h2>Contains Duplicate <span class="badge ready">ready</span></h2>
+<p>LeetCode 217 — why a set beats a list or tuple. List, tuple and set modes with hash-table arrows.</p></div>
+<a class="open" href="Leetcode.html?prog=contains-duplicate">Open</a>
+</div>
+<div class="prog">
+<div><h2>Two Sum <span class="badge ready">ready</span></h2>
+<p>LeetCode 1 — hash-map complement lookup, same visualizer engine.</p></div>
+<a class="open" href="Leetcode.html?prog=two-sum">Open</a>
+</div>
+<div class="prog">
+<div><h2>Valid Anagram <span class="badge ready">ready</span></h2>
+<p>LeetCode 242 — frequency counting vs sorting, step by step.</p></div>
+<a class="open" href="Leetcode.html?prog=valid-anagram">Open</a>
+</div>
+<div class="prog">
+<div><h2>Group Anagrams <span class="badge ready">ready</span></h2>
+<p>LeetCode 49 — hashing sorted keys into buckets.</p></div>
+<a class="open" href="Leetcode.html?prog=group-anagrams">Open</a>
+</div>
+</main>
+</body>
+</html>

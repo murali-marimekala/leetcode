@@ -1,0 +1,107 @@
+{
+  "name": "VisuAlg-IDE",
+  "productName": "VisuAlg IDE",
+  "version": "2.0.1",
+  "description": "VisuAlg IDE moderna — Electron + React + Monaco",
+  "author": "the-spanish-guy",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "dev:renderer": "vite",
+    "dev:main": "tsc -p tsconfig.main.json --watch",
+    "dev": "concurrently \"npm run dev:renderer\" \"npm run dev:main\" \"wait-on http://localhost:5173 && electron .\"",
+    "build:renderer": "vite build",
+    "build:main": "tsc -p tsconfig.main.json",
+    "build": "npm run build:renderer && npm run build:main",
+    "pack": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:linux": "npm run build && electron-builder --linux",
+    "dist:mac": "npm run build && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --publish never -c.directories.output=macos/release",
+    "lint": "biome lint ./src",
+    "format": "biome format --write ./src",
+    "check": "biome check --write ./src",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "changelog": "git-cliff -o CHANGELOG.md",
+    "changelog:unreleased": "git-cliff --unreleased --prepend CHANGELOG.md"
+  },
+  "build": {
+    "appId": "com.visualg.ide",
+    "productName": "VisuAlg IDE",
+    "compression": "maximum",
+    "removePackageScripts": true,
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "build/icon.png",
+      "package.json",
+      "!node_modules/*/{README,CHANGELOG,CONTRIBUTING}.md",
+      "!node_modules/**/{test,tests,__tests__,spec,specs}/**",
+      "!node_modules/**/*.{ts,map,md}",
+      "!**/.git/**",
+      "!**/*.d.ts",
+      "!node_modules/@biomejs/**"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico",
+      "sign": null
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-Portable.${ext}"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "category": "public.app-category.developer-tools"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Development"
+    }
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.3.15",
+    "@monaco-editor/react": "4.7.0",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "16.3.2",
+    "@testing-library/user-event": "14.6.1",
+    "@types/node": "25.2.3",
+    "@types/react": "19.2.1",
+    "@types/react-dom": "19.2.1",
+    "@vitejs/plugin-react": "6.0.1",
+    "concurrently": "9.2.1",
+    "electron": "40.4.1",
+    "electron-builder": "25.0.0",
+    "git-cliff": "2.12.0",
+    "jsdom": "29.0.0",
+    "monaco-editor": "0.55.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "terser": "5.46.1",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3",
+    "vite": "8.0.1",
+    "vitest": "4.1.0",
+    "wait-on": "9.0.4",
+    "zustand": "5.0.12"
+  }
+}

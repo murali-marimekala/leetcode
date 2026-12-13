@@ -1,0 +1,60 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  background: var(--bg-void);
+  overflow: hidden;
+}
+
+.workarea {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+
+.mainRow {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ─── Sidebar do explorador ─── */
+
+.sidebar {
+  width: 220px;
+  min-width: 0;
+  max-width: 360px;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: width 0.2s ease;
+}
+
+.editorPane {
+  flex: 1;
+  overflow: hidden;
+}
+
+.resizer {
+  height: 4px;
+  cursor: ns-resize;
+  background: var(--border-dim);
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.resizer:hover,
+.resizer:active {
+  background: var(--border-mid);
+}
+
+.bottomPane {
+  height: var(--panel-h);
+  min-height: 140px;
+  max-height: 50vh;
+  overflow: hidden;
+  background: var(--bg-deep);
+}
